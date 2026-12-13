@@ -1,0 +1,1298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HA Dash Suite — Wall Taste, Phone Taste &amp; Phone Bauhaus</title>
+  <meta name="description" content="Zero-build standalone Home Assistant custom dashboards for wall tablets and phones — live interactive demos, architecture notes, and full version changelog." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #111614;
+      --bg-elev: #161c1a;
+      --surface: rgba(255, 255, 255, 0.035);
+      --surface-hi: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.085);
+      --border-hi: rgba(255, 255, 255, 0.16);
+      --ink: #ecf1ee;
+      --ink-2: #a5b2ac;
+      --ink-3: #6e7d76;
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --blue: #60a5fa;
+      --blue-soft: rgba(96, 165, 250, 0.14);
+      --bauhaus: #d93829;
+      --bauhaus-soft: rgba(217, 56, 41, 0.16);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(1200px 600px at 15% -10%, rgba(52, 211, 153, 0.09), transparent 60%),
+        radial-gradient(900px 500px at 85% 0%, rgba(96, 165, 250, 0.07), transparent 55%),
+        var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    code, pre { font-family: var(--font-mono); }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(17, 22, 20, 0.78);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-size: 15px;
+    }
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+      display: grid;
+      place-items: center;
+      color: #091410;
+      font-weight: 700;
+      font-size: 13px;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.18) inset;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-links a {
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 14px;
+      color: var(--ink-2);
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .nav-links a:hover {
+      background: var(--surface-hi);
+      color: var(--ink);
+    }
+    .nav-pill {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 68px 0 44px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(52, 211, 153, 0.25);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: clamp(34px, 5vw, 54px);
+      line-height: 1.06;
+      letter-spacing: -0.035em;
+      max-width: 18ch;
+      font-weight: 700;
+    }
+    .hero p {
+      margin: 0 0 28px;
+      max-width: 62ch;
+      font-size: 17px;
+      color: var(--ink-2);
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .ver-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+    .ver-chip strong { color: var(--ink); font-weight: 600; }
+    .ver-chip code {
+      font-size: 12px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.06);
+      color: var(--ink);
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 120ms ease, background 140ms ease, border-color 140ms ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--ink);
+      color: #0e1412;
+    }
+    .btn-primary:hover { background: #ffffff; }
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    .btn-ghost:hover {
+      background: var(--surface-hi);
+      border-color: var(--border-hi);
+    }
+
+    /* Section chrome */
+    section { padding: 48px 0; }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+      margin-bottom: 6px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 32px);
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+    .section-sub {
+      margin: 6px 0 0;
+      color: var(--ink-2);
+      font-size: 15px;
+      max-width: 60ch;
+    }
+
+    /* Live Interactive Demo Stage */
+    .demo-shell {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+    }
+    .demo-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .demo-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .demo-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .demo-tab:hover {
+      background: var(--surface-hi);
+      color: var(--ink);
+    }
+    .demo-tab.active {
+      background: var(--ink);
+      color: #0d1411;
+      border-color: transparent;
+    }
+    .demo-tab .tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      opacity: 0.78;
+    }
+    .demo-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .demo-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .demo-btn:hover {
+      background: var(--surface-hi);
+      color: var(--ink);
+    }
+    .demo-hint {
+      padding: 10px 18px;
+      font-size: 13px;
+      color: var(--ink-2);
+      border-bottom: 1px solid var(--border);
+      background: rgba(52, 211, 153, 0.04);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .demo-hint code {
+      font-size: 12px;
+      color: var(--accent);
+    }
+    .demo-stage {
+      padding: 24px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background:
+        radial-gradient(600px 300px at 50% 0%, rgba(255,255,255,0.03), transparent 70%),
+        #0c100f;
+      min-height: 540px;
+    }
+
+    /* Scaled 1280x800 tablet frame */
+    .tablet-outer {
+      width: 100%;
+      max-width: 1080px;
+      aspect-ratio: 16 / 10;
+      position: relative;
+      border-radius: 18px;
+      border: 8px solid #222926;
+      background: #0a0e0d;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255,255,255,0.09);
+    }
+    .tablet-inner {
+      width: 1280px;
+      height: 800px;
+      transform-origin: top left;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    .tablet-inner iframe {
+      width: 1280px;
+      height: 800px;
+      border: 0;
+      display: block;
+      background: #0e1312;
+    }
+
+    /* 390x844 phone frame */
+    .phone-outer {
+      width: 390px;
+      max-width: 100%;
+      height: 780px;
+      border-radius: 38px;
+      border: 10px solid #222926;
+      background: #0a0e0d;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255,255,255,0.1);
+    }
+    .phone-outer iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #0e1312;
+    }
+
+    /* Dashboard Cards Grid */
+    .suite-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .suite-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .suite-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .suite-card h3 {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: -0.02em;
+    }
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .badge-wall { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(52, 211, 153, 0.28); }
+    .badge-phone { background: var(--blue-soft); color: var(--blue); border: 1px solid rgba(96, 165, 250, 0.28); }
+    .badge-bauhaus { background: var(--bauhaus-soft); color: #ff8c80; border: 1px solid rgba(217, 56, 41, 0.35); }
+    .suite-card p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+    .feature-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+    .feature-list li {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .feature-list li::before {
+      content: "•";
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .suite-card-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-3);
+    }
+    .suite-card-foot a {
+      color: var(--ink);
+      font-weight: 500;
+    }
+    .suite-card-foot a:hover { color: var(--accent); }
+
+    /* Version Matrix Table */
+    .table-wrap {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      min-width: 680px;
+    }
+    th, td {
+      padding: 13px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    tr:last-child td { border-bottom: 0; }
+    td code {
+      font-size: 12px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--ink);
+    }
+
+    /* Filterable Changelog */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .filter-pill {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .filter-pill:hover { color: var(--ink); border-color: var(--border-hi); }
+    .filter-pill.active {
+      background: var(--ink);
+      color: #0d1411;
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .changelog-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .release-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: grid;
+      grid-template-columns: 165px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .release-card[hidden] { display: none; }
+    .release-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .release-ver {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .release-sub {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+    .release-body h4 {
+      margin: 0 0 10px;
+      font-size: 16px;
+      letter-spacing: -0.015em;
+    }
+    .release-items {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+    .release-items li {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+    }
+    .kind {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 1px 6px;
+      border-radius: 5px;
+      flex-shrink: 0;
+      font-weight: 600;
+    }
+    .kind-add { background: var(--accent-soft); color: var(--accent); }
+    .kind-imp { background: var(--blue-soft); color: var(--blue); }
+    .kind-fix { background: var(--amber-soft); color: var(--amber); }
+
+    /* Deploy / Architecture */
+    .deploy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .code-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .code-card-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .code-card-head span {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .copy-btn {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      cursor: pointer;
+    }
+    .copy-btn:hover { color: var(--ink); border-color: var(--border-hi); }
+    .code-card pre {
+      margin: 0;
+      padding: 16px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #d6e2dc;
+      overflow-x: auto;
+    }
+
+    footer {
+      margin-top: 32px;
+      padding: 28px 0 48px;
+      border-top: 1px solid var(--border);
+      color: var(--ink-3);
+      font-size: 13px;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    @media (max-width: 960px) {
+      .suite-grid { grid-template-columns: 1fr; }
+      .deploy-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .nav-links { display: none; }
+      .release-card { grid-template-columns: 1fr; gap: 10px; }
+      .demo-stage { padding: 14px; }
+      .phone-outer { height: 700px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#" class="brand">
+        <span class="brand-mark">HA</span>
+        <span>HA Dash Suite</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#demo">Live Demo</a>
+        <a href="#dashboards">Dashboards</a>
+        <a href="#changelog">Changelog</a>
+        <a href="#deploy">Deploy</a>
+      </nav>
+      <span class="nav-pill">Wall Taste v1.15</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="eyebrow">
+        <span class="eyebrow-dot"></span>
+        <span>Home Assistant · Lovelace &amp; Kiosk Satellite Custom Pages</span>
+      </div>
+      <h1>Custom dashboards built for glass walls &amp; thumbs.</h1>
+      <p>
+        Three standalone, zero-build ES module dashboards for Home Assistant: a landscape wall-tablet command center
+        (<strong>Wall Taste</strong>) and two mobile companions (<strong>Phone Taste</strong> and <strong>Phone Bauhaus</strong>).
+        Try every control live below with mocked Home Assistant state.
+      </p>
+
+      <div class="hero-meta">
+        <span class="ver-chip"><strong>Wall Taste</strong> <code>v1.15</code> · Tablet 16:10</span>
+        <span class="ver-chip"><strong>Phone Taste</strong> <code>v2.5</code> · Mobile Liquid Glass</span>
+        <span class="ver-chip"><strong>Phone Bauhaus</strong> <code>v1.2</code> · Mobile Bento</span>
+      </div>
+
+      <div class="hero-actions">
+        <a href="#demo" class="btn btn-primary">Launch Live Demo</a>
+        <a href="#changelog" class="btn btn-ghost">Version History</a>
+        <a href="#deploy" class="btn btn-ghost">Setup Guide</a>
+      </div>
+    </section>
+
+    <!-- LIVE INTERACTIVE DEMO -->
+    <section id="demo">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Interactive Sandbox</div>
+          <h2 class="section-title">Live Dashboard Preview</h2>
+          <p class="section-sub">
+            Fully interactive React Web Components wired to a client-side mock Home Assistant instance — toggle lights, drag vertical speaker faders, inspect the 10-day forecast, or switch tabs.
+          </p>
+        </div>
+      </div>
+
+      <div class="demo-shell">
+        <div class="demo-bar">
+          <div class="demo-tabs" role="tablist" aria-label="Choose dashboard demo">
+            <button class="demo-tab active" role="tab" aria-selected="true" data-demo="wall">
+              Wall Taste <span class="tag">v1.15 · Tablet</span>
+            </button>
+            <button class="demo-tab" role="tab" aria-selected="false" data-demo="phone">
+              Phone Taste <span class="tag">v2.5 · Mobile</span>
+            </button>
+            <button class="demo-tab" role="tab" aria-selected="false" data-demo="bauhaus">
+              Phone Bauhaus <span class="tag">v1.2 · Mobile</span>
+            </button>
+          </div>
+          <div class="demo-controls">
+            <button class="demo-btn" id="reload-demo" type="button">↻ Reset State</button>
+            <a class="demo-btn" id="open-fullscreen" href="./demos/wall-taste.html" target="_blank" rel="noopener">Open Fullscreen ↗</a>
+          </div>
+        </div>
+
+        <div class="demo-hint" id="demo-hint">
+          <span>Try tapping <strong>Weather</strong> (hourly + clickable 10-day cards), <strong>Rooms</strong> (zero-scroll light toggles &amp; sliders), or dragging the <strong>vertical speaker faders</strong>.</span>
+          <code>demos/wall-taste.html</code>
+        </div>
+
+        <div class="demo-stage" id="demo-stage">
+          <div class="tablet-outer" id="tablet-frame">
+            <div class="tablet-inner" id="tablet-inner">
+              <iframe id="demo-iframe-tablet" src="./demos/wall-taste.html" title="Wall Taste interactive dashboard demo"></iframe>
+            </div>
+          </div>
+          <div class="phone-outer" id="phone-frame" hidden>
+            <iframe id="demo-iframe-phone" src="about:blank" title="Mobile interactive dashboard demo"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DASHBOARD SUITE OVERVIEW -->
+    <section id="dashboards">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Dashboard Suite</div>
+          <h2 class="section-title">Versions &amp; Capabilities</h2>
+          <p class="section-sub">
+            Every card loads React 18 directly from <code>esm.sh</code> with zero bundler or build pipeline. Drop one file in <code>/config/www/</code> and register it in Lovelace or Kiosk Satellite.
+          </p>
+        </div>
+      </div>
+
+      <div class="suite-grid">
+        <article class="suite-card">
+          <div class="suite-card-top">
+            <h3>Wall Taste</h3>
+            <span class="badge badge-wall">v1.15</span>
+          </div>
+          <p>
+            Landscape 3-column wall-tablet command center (30% / 40% / 30%) combining Liquid Glass optics, face-aware greetings, and touch-first controls.
+          </p>
+          <ul class="feature-list">
+            <li>9-tab Weather with hourly + clickable 10-day animated cards &amp; 0–100% rain chart</li>
+            <li>Home Music console with double-height transport &amp; 6 vertical speaker faders</li>
+            <li>Zero-scroll proportional Rooms page with bulb switches &amp; 1s scene fades</li>
+            <li>Dedicated Climate (RoomMind), full-screen Music, and live Camera views</li>
+          </ul>
+          <div class="suite-card-foot">
+            <span>Lovelace + Kiosk Custom Page</span>
+            <a href="./demos/wall-taste.html" target="_blank" rel="noopener">Open Demo ↗</a>
+          </div>
+        </article>
+
+        <article class="suite-card">
+          <div class="suite-card-top">
+            <h3>Phone Taste</h3>
+            <span class="badge badge-phone">v2.5</span>
+          </div>
+          <p>
+            One-handed mobile Liquid Glass dashboard with spinning metallic rim gleams, atmospheric weather hero, and spring-snapping sliders.
+          </p>
+          <ul class="feature-list">
+            <li>Hold-to-unlock Front Door, one-tap All Off, and live energy pill</li>
+            <li>RoomMind zone tiles with real-time heating/idle visual states</li>
+            <li>Per-room light sliders, scenes, and blinds controls</li>
+            <li>Compact Music Assistant player with room selector</li>
+          </ul>
+          <div class="suite-card-foot">
+            <span>HA Companion App · Mobile</span>
+            <a href="./demos/phone-taste.html" target="_blank" rel="noopener">Open Demo ↗</a>
+          </div>
+        </article>
+
+        <article class="suite-card">
+          <div class="suite-card-top">
+            <h3>Phone Bauhaus</h3>
+            <span class="badge badge-bauhaus">v1.2</span>
+          </div>
+          <p>
+            High-contrast architectural Bauhaus Bento mobile dashboard featuring sharp 2px ink borders, primary color blocks, and instant light/dark theme switching.
+          </p>
+          <ul class="feature-list">
+            <li>Asymmetric 6-column modular Bento grid on the Home view</li>
+            <li>Space Grotesk, Geist, and Space Mono typographic hierarchy</li>
+            <li>Light &amp; Dark architectural palettes with live toggle</li>
+            <li>Zero-latency 4-tab bottom dock (Home, Rooms, Climate, Media)</li>
+          </ul>
+          <div class="suite-card-foot">
+            <span>HA Companion App · Mobile</span>
+            <a href="./demos/phone-bauhaus.html" target="_blank" rel="noopener">Open Demo ↗</a>
+          </div>
+        </article>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dashboard</th>
+              <th>Current Version</th>
+              <th>Custom Element</th>
+              <th>Target Form Factor</th>
+              <th>Deployment Mode</th>
+              <th>Dependencies</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Wall Taste</strong></td>
+              <td><code>v1.15</code></td>
+              <td><code>custom:wall-taste-card</code></td>
+              <td>Wall Tablet (1280×800 / 16:10)</td>
+              <td>Kiosk Custom Page + Lovelace</td>
+              <td>React 18 via <code>esm.sh</code></td>
+            </tr>
+            <tr>
+              <td><strong>Phone Taste</strong></td>
+              <td><code>v2.5</code></td>
+              <td><code>custom:phone-taste-card</code></td>
+              <td>Phone Portrait (390×844)</td>
+              <td>Lovelace Panel View</td>
+              <td>React 18 via <code>esm.sh</code></td>
+            </tr>
+            <tr>
+              <td><strong>Phone Bauhaus</strong></td>
+              <td><code>v1.2</code></td>
+              <td><code>custom:phone-bauhaus-card</code></td>
+              <td>Phone Portrait (390×844)</td>
+              <td>Lovelace Panel View</td>
+              <td>React 18 via <code>esm.sh</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CHANGELOG -->
+    <section id="changelog">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Release Ledger</div>
+          <h2 class="section-title">Changelog</h2>
+          <p class="section-sub">
+            Complete iteration history across all three dashboards. Filter by dashboard to trace individual releases.
+          </p>
+        </div>
+        <div class="filter-bar" role="group" aria-label="Filter changelog">
+          <button class="filter-pill active" data-filter="all">All</button>
+          <button class="filter-pill" data-filter="wall">Wall Taste</button>
+          <button class="filter-pill" data-filter="phone">Phone Taste</button>
+          <button class="filter-pill" data-filter="bauhaus">Phone Bauhaus</button>
+        </div>
+      </div>
+
+      <div class="changelog-list" id="changelog-list">
+        <!-- Wall Taste v1.15 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.15</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">Latest · ?v=15</span>
+          </div>
+          <div class="release-body">
+            <h4>Living Room Scene Ordering &amp; Smooth 1s Fade</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-imp">Improved</span><span>Reordered Living Room quick presets to <code>Off · Chilled · Bright</code> for natural left-to-right progression.</span></li>
+              <li><span class="kind kind-add">Added</span><span>1-second transition fade (<code>transition: 1</code>) when triggering Living Room scenes and turning Living Room lights off.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.14 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.14</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">?v=14</span>
+          </div>
+          <div class="release-body">
+            <h4>Rooms Dedicated Bulb Toggle Switches &amp; Full-Width Sliders</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-add">Added</span><span>Dedicated lightbulb icon switch on every light row for unambiguous one-tap on/off toggling.</span></li>
+              <li><span class="kind kind-imp">Improved</span><span>Brightness sliders now stretch proportionally across each room card to fit cleanly inside the zero-scroll grid.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.12 - v1.13 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.12 – v1.13</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">?v=12 → ?v=13</span>
+          </div>
+          <div class="release-body">
+            <h4>Vertical Mixing-Console Speaker Faders</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-imp">Improved</span><span>Converted all 6 speaker volume controls on the Home Music panel from horizontal sliders into a 6-column vertical fader bank.</span></li>
+              <li><span class="kind kind-imp">Improved</span><span>Increased speaker toggle buttons and vertical fader tracks by 50% (<code>54px</code> buttons, <code>168px</code> faders) for effortless wall-touch mixing.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.10 - v1.11 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.10 – v1.11</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">?v=10 → ?v=11</span>
+          </div>
+          <div class="release-body">
+            <h4>Expanded Home Music Panel &amp; Instant Speaker Grouping</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-imp">Improved</span><span>Doubled Home Music transport button height (<code>72px</code>) and enlarged artwork &amp; track typography.</span></li>
+              <li><span class="kind kind-add">Added</span><span>Inline Radio &amp; Playlists quick-launch buttons directly below the speaker controls.</span></li>
+              <li><span class="kind kind-fix">Fixed</span><span>Tapping any speaker tile now reliably joins or removes it from the active Music Assistant group even when playback is paused or idle.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.8 - v1.9 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.8 – v1.9</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">?v=8 → ?v=9</span>
+          </div>
+          <div class="release-body">
+            <h4>Zero-Scroll Proportional Rooms Grid</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-imp">Improved</span><span>Locked the Rooms tab to <code>100%</code> viewport height with zero vertical scrolling across a 3-column layout.</span></li>
+              <li><span class="kind kind-add">Added</span><span>Dynamic flex-weight card scaling so rooms with more lights automatically receive proportionally taller cards.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.7 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.7</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">?v=7</span>
+          </div>
+          <div class="release-body">
+            <h4>Touch-First Room Tiles &amp; Animated Tinted 10-Day Forecast</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-imp">Improved</span><span>Redesigned Overview Room cards into a dense 2×3 touch grid with full-width light toggles and target temperature steppers.</span></li>
+              <li><span class="kind kind-add">Added</span><span>Enlarged 10-day forecast cards with live condition animations (rain drops, sun glow, snow drift) and subtle weather-driven color tints.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.5 - v1.6 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.5 – v1.6</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">?v=5 → ?v=6</span>
+          </div>
+          <div class="release-body">
+            <h4>Face-Aware Greeting, 30/40/30 Columns &amp; Screensaver Fix</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-add">Added</span><span><code>Hello &lt;Name&gt;</code> header greeting driven by wall-tablet face recognition with <code>localStorage</code> persistence and 24h history fallback.</span></li>
+              <li><span class="kind kind-imp">Improved</span><span>Locked Overview columns to strict <code>30% / 40% / 30%</code> proportions with single-line ellipsis so long names never shift card widths.</span></li>
+              <li><span class="kind kind-fix">Fixed</span><span>Added throttled pointer activity postpone in Kiosk Custom Page wrapper to maintain the standard 5-minute screensaver timeout.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.4 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.4</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">?v=4</span>
+          </div>
+          <div class="release-body">
+            <h4>10-Day Forecast Details, 0–100% Rain Scale &amp; Custom Page</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-imp">Improved</span><span>Enlarged the floating bottom navigation dock (<code>680px</code> wide, <code>64px</code> touch targets).</span></li>
+              <li><span class="kind kind-add">Added</span><span>10-day daily forecast with tap-to-inspect detail drawer and locked the Rainfall chart Y-axis to <code>0–100%</code>.</span></li>
+              <li><span class="kind kind-add">Added</span><span>Standalone Kiosk Satellite Custom Page wrapper (<code>wall-taste.html</code>) using <code>localStorage.hassTokens</code> and WebSocket state sync.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.2 - v1.3 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.2 – v1.3</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">?v=2 → ?v=3</span>
+          </div>
+          <div class="release-body">
+            <h4>Climate Page, Full-Screen Music Console &amp; Rim Gleams</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-add">Added</span><span>Dedicated <strong>Climate</strong> tab (heating-glass layout in Liquid Glass styling) and hourly + daily forecast split view.</span></li>
+              <li><span class="kind kind-add">Added</span><span>Full-screen Music console with room grouping, Radio/Playlists browser, and spinning <code>.gleam</code> rim animations on active tiles.</span></li>
+              <li><span class="kind kind-fix">Fixed</span><span>Resolved React hooks-in-loop error on the expanded Music tab and restored bottom dock visibility on the Camera view.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.1 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.1</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">Initial Release</span>
+          </div>
+          <div class="release-body">
+            <h4>Initial Wall Taste Build</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-add">Added</span><span>Ported 3-column wall-tablet layout into the Liquid Glass design system with 9-tab Weather, RoomMind climate tiles, Music Assistant, and live Camera feed.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Phone Bauhaus v1.2 -->
+        <article class="release-card" data-product="bauhaus">
+          <div class="release-meta">
+            <span class="release-ver">v1.2</span>
+            <span class="badge badge-bauhaus">Phone Bauhaus</span>
+            <span class="release-sub">Latest · ?v=2</span>
+          </div>
+          <div class="release-body">
+            <h4>HA Live Entity Wiring &amp; Mobile Cache Bust</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-add">Added</span><span>Converted Stitch Bauhaus Bento export into <code>custom:phone-bauhaus-card</code> wired to live Home Assistant lights, locks, RoomMind climates, blinds, TV, and Music Assistant.</span></li>
+              <li><span class="kind kind-add">Added</span><span>One-tap Light / Dark architectural theme toggle persisted per device.</span></li>
+              <li><span class="kind kind-fix">Fixed</span><span>Bumped resource query string (<code>?v=2</code>) to bypass HA Companion app 31-day 404 cache on initial deploy.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Phone Taste v2.5 -->
+        <article class="release-card" data-product="phone">
+          <div class="release-meta">
+            <span class="release-ver">v2.5</span>
+            <span class="badge badge-phone">Phone Taste</span>
+            <span class="release-sub">Latest</span>
+          </div>
+          <div class="release-body">
+            <h4>Liquid Glass Optics, Rim Gleams &amp; Hold-to-Unlock</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-add">Added</span><span>Spinning metallic border gleams, breathing status LEDs, flickering heating flame indicators, and live atmospheric weather card.</span></li>
+              <li><span class="kind kind-imp">Improved</span><span>Added hold-to-unlock safety gesture on the Front Door tile and live wattage badge in the header.</span></li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ARCHITECTURE & DEPLOYMENT -->
+    <section id="deploy">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Architecture &amp; Setup</div>
+          <h2 class="section-title">Deploy to Home Assistant</h2>
+          <p class="section-sub">
+            Each dashboard is a single ES module (<code>*-card.js</code>) that works inside standard Lovelace dashboards and optionally as a zero-chrome Kiosk Satellite Custom Page.
+          </p>
+        </div>
+      </div>
+
+      <div class="deploy-grid">
+        <div class="code-card">
+          <div class="code-card-head">
+            <span>1. Register Lovelace Resource</span>
+            <button class="copy-btn" data-copy="code-res" type="button">Copy</button>
+          </div>
+          <pre id="code-res"># Settings → Dashboards → Resources → Add Resource
+url: /local/wall-taste-card.js?v=15
+type: module
+
+# Mobile companions:
+url: /local/phone-taste-card.js?v=2
+url: /local/phone-bauhaus-card.js?v=2</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span>2. Panel-Mode Dashboard YAML</span>
+            <button class="copy-btn" data-copy="code-yaml" type="button">Copy</button>
+          </div>
+          <pre id="code-yaml">views:
+  - title: Wall Taste
+    path: home
+    type: panel
+    cards:
+      - type: custom:wall-taste-card</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span>3. Kiosk Satellite Custom Page</span>
+            <button class="copy-btn" data-copy="code-kiosk" type="button">Copy</button>
+          </div>
+          <pre id="code-kiosk"># Copy wall-taste.html + wall-taste-card.js to /config/www/
+# Set Kiosk Satellite default dashboard to:
+local/wall-taste.html
+
+# Auth: reads localStorage.hassTokens, refreshes via /auth/token,
+# and syncs live state over /api/websocket.</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-card-head">
+            <span>4. Cache-Busting Mobile &amp; Tablet Apps</span>
+            <button class="copy-btn" data-copy="code-cache" type="button">Copy</button>
+          </div>
+          <pre id="code-cache"># Home Assistant serves /local/* with a 31-day Cache-Control header.
+# Always increment ?v=N after editing any *-card.js file:
+/local/wall-taste-card.js?v=15  →  ?v=16</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>HA Dash Suite · Zero-build Home Assistant Custom Dashboards</span>
+      <span>All live demos run 100% locally in-browser with anonymized mock state.</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const DEMOS = {
+        wall: {
+          mode: 'tablet',
+          src: './demos/wall-taste.html',
+          file: 'demos/wall-taste.html',
+          hint: 'Try tapping <strong>Weather</strong> (hourly + clickable 10-day cards), <strong>Rooms</strong> (zero-scroll light toggles &amp; sliders), or dragging the <strong>vertical speaker faders</strong>.'
+        },
+        phone: {
+          mode: 'phone',
+          src: './demos/phone-taste.html',
+          file: 'demos/phone-taste.html',
+          hint: 'Try <strong>holding Front Door</strong> to unlock, tapping <strong>Rooms / Climate / Media</strong> in the bottom dock, or toggling lights.'
+        },
+        bauhaus: {
+          mode: 'phone',
+          src: './demos/phone-bauhaus.html',
+          file: 'demos/phone-bauhaus.html',
+          hint: 'Try the <strong>Light / Dark mode toggle</strong> in the top-right header, tap Bento tiles to jump tabs, or adjust room sliders &amp; targets.'
+        }
+      };
+
+      const tabs = document.querySelectorAll('.demo-tab');
+      const tabletFrame = document.getElementById('tablet-frame');
+      const tabletInner = document.getElementById('tablet-inner');
+      const tabletIframe = document.getElementById('demo-iframe-tablet');
+      const phoneFrame = document.getElementById('phone-frame');
+      const phoneIframe = document.getElementById('demo-iframe-phone');
+      const hintEl = document.getElementById('demo-hint');
+      const openLink = document.getElementById('open-fullscreen');
+      const reloadBtn = document.getElementById('reload-demo');
+
+      let currentKey = 'wall';
+
+      function scaleTablet() {
+        if (!tabletFrame || tabletFrame.hidden) return;
+        const w = tabletFrame.clientWidth;
+        if (!w) return;
+        const scale = w / 1280;
+        tabletInner.style.transform = `scale(${scale})`;
+      }
+
+      const ro = new ResizeObserver(scaleTablet);
+      ro.observe(tabletFrame);
+      window.addEventListener('resize', scaleTablet);
+      scaleTablet();
+
+      function selectDemo(key) {
+        currentKey = key;
+        const cfg = DEMOS[key];
+        tabs.forEach((btn) => {
+          const active = btn.dataset.demo === key;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+
+        hintEl.innerHTML = `<span>${cfg.hint}</span><code>${cfg.file}</code>`;
+        openLink.href = cfg.src;
+
+        if (cfg.mode === 'tablet') {
+          tabletFrame.hidden = false;
+          phoneFrame.hidden = true;
+          if (!tabletIframe.src.endsWith(cfg.src.replace('./', ''))) {
+            tabletIframe.src = cfg.src;
+          }
+          requestAnimationFrame(scaleTablet);
+        } else {
+          tabletFrame.hidden = true;
+          phoneFrame.hidden = false;
+          phoneIframe.src = cfg.src;
+        }
+      }
+
+      tabs.forEach((btn) => {
+        btn.addEventListener('click', () => selectDemo(btn.dataset.demo));
+      });
+
+      reloadBtn.addEventListener('click', () => {
+        const cfg = DEMOS[currentKey];
+        const target = cfg.mode === 'tablet' ? tabletIframe : phoneIframe;
+        target.src = cfg.src + '?r=' + Date.now();
+      });
+
+      // Changelog filters
+      const filterBtns = document.querySelectorAll('.filter-pill');
+      const releases = document.querySelectorAll('.release-card');
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const f = btn.dataset.filter;
+          filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          releases.forEach((card) => {
+            card.hidden = f !== 'all' && card.dataset.product !== f;
+          });
+        });
+      });
+
+      // Copy buttons
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const pre = document.getElementById(btn.dataset.copy);
+          if (!pre) return;
+          try {
+            await navigator.clipboard.writeText(pre.textContent);
+            const prev = btn.textContent;
+            btn.textContent = 'Copied';
+            setTimeout(() => { btn.textContent = prev; }, 1400);
+          } catch (_) {}
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
