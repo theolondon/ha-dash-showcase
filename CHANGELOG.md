@@ -6,6 +6,24 @@ All notable changes across the **HA Dash Suite** (`Wall Taste`, `Phone Taste`, a
 
 ## Wall Taste
 
+### v1.20 (`?v=20`)
+- **Added:** Instant as-you-type fuzzy search across your Music Assistant library (typo-tolerant Levenshtein edit distance, word-prefix, and subsequence matching).
+- **Improved:** Auto-debounced global provider search merges with local fuzzy results and automatically retries with the closest library match when a misspelling returns zero server hits.
+
+### v1.19 (`?v=19`)
+- **Improved:** Restyled the Music search bar into a Liquid Glass pill capsule with dual-edge specular catchlights, diagonal caustic sheen, spring-swell focus optics, and refractive glass action pills (0% idle CPU).
+
+### v1.18 (`?v=18`)
+- **Added:** Instant search result filter pills (`All · Songs · Artists · Albums · Playlists · Radio`) with live per-category counts and a one-tap `← Library` return button.
+
+### v1.17 (`?v=17`)
+- **Improved:** Upgraded the Music page player to a large centered hero album-art layout (`260px` / `34dvh`).
+- **Added:** Global Music Assistant search bar (`music_assistant.search`) across tracks, albums, artists, playlists, and radio.
+- **Added:** Full library browse tabs (`Playlists · Radio · Albums · Artists · Tracks`) with lazy loading.
+
+### v1.16 (`?v=16`)
+- **Added:** Brought the 6-column vertical mixing-console speaker faders onto the dedicated **Music** navigation page (`184px` faders, `56px` speaker join/leave buttons) above Playlists & Radio.
+
 ### v1.15 (`?v=15`)
 - **Improved:** Reordered Living Room quick presets to `Off · Chilled · Bright`.
 - **Added:** Smooth 1-second transition (`transition: 1`) on Living Room scenes and off action.

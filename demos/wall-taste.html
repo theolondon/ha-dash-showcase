@@ -140,12 +140,41 @@
       states[id] = { ...states[id], state: st !== undefined ? String(st) : states[id].state, attributes: attrs ? { ...states[id].attributes, ...attrs } : states[id].attributes };
     };
 
+    const MOCK_ALBUMS = [
+      { uri: "album://in-rainbows", name: "In Rainbows", media_type: "album", artists: [{ name: "Radiohead" }], image: null },
+      { uri: "album://hurry-up", name: "Hurry Up, We're Dreaming", media_type: "album", artists: [{ name: "M83" }], image: null },
+      { uri: "album://mezzanine", name: "Mezzanine", media_type: "album", artists: [{ name: "Massive Attack" }], image: null },
+      { uri: "album://random-access", name: "Random Access Memories", media_type: "album", artists: [{ name: "Daft Punk" }], image: null },
+    ];
+    const MOCK_ARTISTS = [
+      { uri: "artist://radiohead", name: "Radiohead", media_type: "artist", image: null },
+      { uri: "artist://m83", name: "M83", media_type: "artist", image: null },
+      { uri: "artist://massive-attack", name: "Massive Attack", media_type: "artist", image: null },
+      { uri: "artist://daft-punk", name: "Daft Punk", media_type: "artist", image: null },
+    ];
+    const MOCK_TRACKS = [
+      { uri: "track://midnight-city", name: "Midnight City", media_type: "track", artists: [{ name: "M83" }], album: { name: "Hurry Up, We're Dreaming" }, image: null },
+      { uri: "track://reckoner", name: "Reckoner", media_type: "track", artists: [{ name: "Radiohead" }], album: { name: "In Rainbows" }, image: null },
+      { uri: "track://teardrop", name: "Teardrop", media_type: "track", artists: [{ name: "Massive Attack" }], album: { name: "Mezzanine" }, image: null },
+      { uri: "track://get-lucky", name: "Get Lucky", media_type: "track", artists: [{ name: "Daft Punk" }], album: { name: "Random Access Memories" }, image: null },
+    ];
+
     const callWS = async (msg) => {
       if (msg.domain === "weather" && msg.service === "get_forecasts") {
         return { response: { "weather.home_2": { forecast: dailyForecasts } } };
       }
       if (msg.domain === "music_assistant" && msg.service === "get_library") {
-        return { response: { items: msg.service_data?.media_type === "radio" ? RADIOS : PLAYLISTS } };
+        const mt = msg.service_data?.media_type;
+        if (mt === "radio") return { response: { items: RADIOS } };
+        if (mt === "album") return { response: { items: MOCK_ALBUMS } };
+        if (mt === "artist") return { response: { items: MOCK_ARTISTS } };
+        if (mt === "track") return { response: { items: MOCK_TRACKS } };
+        return { response: { items: PLAYLISTS } };
+      }
+      if (msg.domain === "music_assistant" && msg.service === "search") {
+        const q = (msg.service_data?.name || "").toLowerCase();
+        const f = (arr) => arr.filter((x) => `${x.name} ${(x.artists || []).map((a) => a.name).join(" ")}`.toLowerCase().includes(q));
+        return { response: { tracks: f(MOCK_TRACKS), artists: f(MOCK_ARTISTS), albums: f(MOCK_ALBUMS), playlists: f(PLAYLISTS), radio: f(RADIOS) } };
       }
       return {};
     };

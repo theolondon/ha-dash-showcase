@@ -696,7 +696,7 @@
         <a href="#changelog">Changelog</a>
         <a href="#deploy">Deploy</a>
       </nav>
-      <span class="nav-pill">Wall Taste v1.15</span>
+      <span class="nav-pill">Wall Taste v1.20</span>
     </div>
   </header>
 
@@ -715,7 +715,7 @@
       </p>
 
       <div class="hero-meta">
-        <span class="ver-chip"><strong>Wall Taste</strong> <code>v1.15</code> · Tablet 16:10</span>
+        <span class="ver-chip"><strong>Wall Taste</strong> <code>v1.20</code> · Tablet 16:10</span>
         <span class="ver-chip"><strong>Phone Taste</strong> <code>v2.5</code> · Mobile Liquid Glass</span>
         <span class="ver-chip"><strong>Phone Bauhaus</strong> <code>v1.2</code> · Mobile Bento</span>
       </div>
@@ -743,7 +743,7 @@
         <div class="demo-bar">
           <div class="demo-tabs" role="tablist" aria-label="Choose dashboard demo">
             <button class="demo-tab active" role="tab" aria-selected="true" data-demo="wall">
-              Wall Taste <span class="tag">v1.15 · Tablet</span>
+              Wall Taste <span class="tag">v1.20 · Tablet</span>
             </button>
             <button class="demo-tab" role="tab" aria-selected="false" data-demo="phone">
               Phone Taste <span class="tag">v2.5 · Mobile</span>
@@ -792,7 +792,7 @@
         <article class="suite-card">
           <div class="suite-card-top">
             <h3>Wall Taste</h3>
-            <span class="badge badge-wall">v1.15</span>
+            <span class="badge badge-wall">v1.20</span>
           </div>
           <p>
             Landscape 3-column wall-tablet command center (30% / 40% / 30%) combining Liquid Glass optics, face-aware greetings, and touch-first controls.
@@ -865,7 +865,7 @@
           <tbody>
             <tr>
               <td><strong>Wall Taste</strong></td>
-              <td><code>v1.15</code></td>
+              <td><code>v1.20</code></td>
               <td><code>custom:wall-taste-card</code></td>
               <td>Wall Tablet (1280×800 / 16:10)</td>
               <td>Kiosk Custom Page + Lovelace</td>
@@ -911,12 +911,90 @@
       </div>
 
       <div class="changelog-list" id="changelog-list">
+        <!-- Wall Taste v1.20 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.20</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">Latest · ?v=20</span>
+          </div>
+          <div class="release-body">
+            <h4>Typo-Tolerant Live Fuzzy Music Search</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-add">Added</span><span>Instant as-you-type fuzzy matching across your Music Assistant library using Levenshtein edit distance, word-prefix, and subsequence scoring.</span></li>
+              <li><span class="kind kind-imp">Improved</span><span>Auto-debounced global search merges provider results with local fuzzy matches and retries with the closest library match when a typo returns zero server hits.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.19 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.19</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">?v=19</span>
+          </div>
+          <div class="release-body">
+            <h4>Liquid Glass Optical Search Capsule</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-imp">Improved</span><span>Restyled the Music search bar into a Liquid Glass pill capsule with dual-edge specular catchlights, diagonal caustic sheen, spring-swell focus optics, and refractive glass action pills (0% idle CPU).</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.18 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.18</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">?v=18</span>
+          </div>
+          <div class="release-body">
+            <h4>Search Category Filter Pills</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-add">Added</span><span>Instant search result filter pills (<code>All · Songs · Artists · Albums · Playlists · Radio</code>) with live per-category counts and a one-tap <code>← Library</code> return button.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.17 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.17</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">?v=17</span>
+          </div>
+          <div class="release-body">
+            <h4>Hero Album Art, Full Library Browser &amp; Global Search</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-imp">Improved</span><span>Upgraded the Music page player to a large centered hero album-art layout (<code>260px</code> / <code>34dvh</code>) with shadow &amp; glass rim.</span></li>
+              <li><span class="kind kind-add">Added</span><span>Global Music Assistant search bar (<code>music_assistant.search</code>) returning tracks, albums, artists, playlists, and radio stations.</span></li>
+              <li><span class="kind kind-add">Added</span><span>Full library browse tabs (<code>Playlists · Radio · Albums · Artists · Tracks</code>) with lazy loading and one-tap play.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.16 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.16</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">?v=16</span>
+          </div>
+          <div class="release-body">
+            <h4>Vertical Speaker Faders on the Music Page</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-add">Added</span><span>Brought the 6-column vertical mixing-console speaker faders onto the dedicated <strong>Music</strong> navigation page (<code>184px</code> faders, <code>56px</code> speaker join/leave buttons) above Playlists &amp; Radio.</span></li>
+            </ul>
+          </div>
+        </article>
+
         <!-- Wall Taste v1.15 -->
         <article class="release-card" data-product="wall">
           <div class="release-meta">
             <span class="release-ver">v1.15</span>
             <span class="badge badge-wall">Wall Taste</span>
-            <span class="release-sub">Latest · ?v=15</span>
+            <span class="release-sub">?v=15</span>
           </div>
           <div class="release-body">
             <h4>Living Room Scene Ordering &amp; Smooth 1s Fade</h4>
@@ -1128,7 +1206,7 @@
             <button class="copy-btn" data-copy="code-res" type="button">Copy</button>
           </div>
           <pre id="code-res"># Settings → Dashboards → Resources → Add Resource
-url: /local/wall-taste-card.js?v=15
+url: /local/wall-taste-card.js?v=20
 type: module
 
 # Mobile companions:

@@ -49,6 +49,7 @@ const ICONS = {
   plus: "M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z",
   close: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
   info: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
+  search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
   play: "M8 5v14l11-7z",
   pause: "M6 19h4V5H6v14zm8-14v14h4V5h-4z",
   prev: "M6 6h2v12H6zm3.5 6l8.5 6V6z",
@@ -950,15 +951,87 @@ const SpeakerTile = ({ hass, sp, isJoined, isFocused, onToggle, onHold }) => {
   );
 };
 
-const MediaLibraryTile = ({ item, mediaType, onPlay, onHold }) => {
+const cleanImg = (u) => (u && u !== "null" && u !== "None" ? u : null);
+
+const normStr = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+
+const editDist = (a, b) => {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = row[j];
+      row[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, row[j], row[j - 1]);
+      prev = tmp;
+    }
+  }
+  return row[b.length];
+};
+
+const fuzzyScore = (query, target) => {
+  const q = normStr(query);
+  const t = normStr(target);
+  if (!q || !t) return 0;
+  if (t === q) return 100;
+  if (t.startsWith(q)) return 92;
+  if (t.includes(q)) return 82;
+  const qWords = q.split(" ");
+  const tWords = t.split(" ");
+  let score = 0;
+  let matched = 0;
+  for (const qw of qWords) {
+    let best = 0;
+    for (const tw of tWords) {
+      if (tw === qw) { best = 100; break; }
+      if (tw.startsWith(qw)) best = Math.max(best, 88);
+      else if (tw.includes(qw)) best = Math.max(best, 72);
+      else if (qw.length >= 3) {
+        const d = editDist(qw, tw);
+        const maxD = qw.length >= 5 ? 2 : 1;
+        if (d <= maxD) best = Math.max(best, d === 1 ? 66 : 52);
+      }
+    }
+    if (best > 0) { matched++; score += best; }
+  }
+  if (matched === qWords.length) return Math.round(score / qWords.length);
+  let qi = 0;
+  for (let ti = 0; ti < t.length && qi < q.length; ti++) {
+    if (t[ti] === q[qi]) qi++;
+  }
+  if (qi === q.length && q.length >= 3) return 45;
+  return 0;
+};
+
+const itemSearchText = (item) => {
+  const arts = Array.isArray(item.artists) ? item.artists.map((a) => a.name).join(" ") : "";
+  const alb = item.album?.name || "";
+  return `${item.name || ""} ${arts} ${alb}`.trim();
+};
+
+const MediaLibraryTile = ({ item, mediaType, showType = false, onPlay, onHold }) => {
   const lp = useLongPress(onHold, onPlay);
+  const kind = item.media_type || mediaType;
+  const img = cleanImg(item.image) || cleanImg(item.album?.image);
+  const artistStr = Array.isArray(item.artists) && item.artists.length
+    ? item.artists.map((a) => a.name).filter(Boolean).join(", ")
+    : "";
+  const typeLabel = kind === "radio" ? "Radio" : kind === "artist" ? "Artist" : kind === "album" ? "Album" : kind === "track" ? "Track" : "Playlist";
+  const sub = artistStr
+    ? (showType ? `${typeLabel} · ${artistStr}` : artistStr)
+    : (showType ? `${typeLabel} · Tap to play` : (kind === "radio" ? "Tap to tune · Hold" : "Tap to play · Hold"));
+
   return h("button", { type: "button", className: "tile pl-card pl-card-big", ...lp },
-    item.image
-      ? h("img", { src: item.image, alt: "", className: "pl-art pl-art-big" })
-      : h("div", { className: "pl-art pl-art-big pl-art-empty" }, h(SvgIcon, { d: mediaType === "radio" ? ICONS.radar : ICONS.media, size: 22, color: "var(--p-accent)" })),
+    img
+      ? h("img", { src: img, alt: "", className: "pl-art pl-art-big" })
+      : h("div", { className: "pl-art pl-art-big pl-art-empty" }, h(SvgIcon, { d: kind === "radio" ? ICONS.radar : ICONS.media, size: 22, color: "var(--p-accent)" })),
     h("div", { className: "pl-meta" },
       h("div", { className: "pl-name trunc" }, item.name),
-      h("div", { className: "pl-sub" }, mediaType === "radio" ? "Tap to tune · Hold" : "Tap to play · Hold")
+      h("div", { className: "pl-sub trunc" }, sub)
     )
   );
 };
@@ -1025,37 +1098,153 @@ const MusicPanel = ({ hass, expanded = false, onOpenSheet }) => {
   const [focusId, setFocusId] = useState(MA_GROUP);
   const [playlists, setPlaylists] = useState([]);
   const [radios, setRadios] = useState([]);
+  const [albums, setAlbums] = useState([]);
+  const [artists, setArtists] = useState([]);
+  const [tracks, setTracks] = useState([]);
+  const [loadedExtra, setLoadedExtra] = useState({});
   const [libTab, setLibTab] = useState("playlist");
   const [loadingLib, setLoadingLib] = useState(false);
+  const [searchQ, setSearchQ] = useState("");
+  const [searchResults, setSearchResults] = useState(null);
+  const [searchFilter, setSearchFilter] = useState("all");
+  const [searching, setSearching] = useState(false);
   const [dragVol, setDragVol] = useState(null);
 
-  const loadLibrary = async () => {
+  const loadLibrary = async (forceType = null) => {
     if (!hass?.callWS) return;
     setLoadingLib(true);
     try {
-      const [plRes, radRes] = await Promise.allSettled([
-        hass.callWS({
-          type: "call_service", domain: "music_assistant", service: "get_library",
-          service_data: { config_entry_id: MA_CONFIG_ENTRY, media_type: "playlist", favorite: true },
-          return_response: true,
-        }),
-        hass.callWS({
-          type: "call_service", domain: "music_assistant", service: "get_library",
-          service_data: { config_entry_id: MA_CONFIG_ENTRY, media_type: "radio", limit: 25 },
-          return_response: true,
-        }),
-      ]);
-      if (plRes.status === "fulfilled") {
-        setPlaylists(plRes.value?.response?.items || plRes.value?.items || []);
+      if (!forceType || forceType === "playlist" || forceType === "radio") {
+        const [plRes, radRes] = await Promise.allSettled([
+          hass.callWS({
+            type: "call_service", domain: "music_assistant", service: "get_library",
+            service_data: { config_entry_id: MA_CONFIG_ENTRY, media_type: "playlist", favorite: true },
+            return_response: true,
+          }),
+          hass.callWS({
+            type: "call_service", domain: "music_assistant", service: "get_library",
+            service_data: { config_entry_id: MA_CONFIG_ENTRY, media_type: "radio", limit: 25 },
+            return_response: true,
+          }),
+        ]);
+        if (plRes.status === "fulfilled") setPlaylists(plRes.value?.response?.items || plRes.value?.items || []);
+        if (radRes.status === "fulfilled") setRadios(radRes.value?.response?.items || radRes.value?.items || []);
       }
-      if (radRes.status === "fulfilled") {
-        setRadios(radRes.value?.response?.items || radRes.value?.items || []);
+      if (forceType === "album" || forceType === "artist" || forceType === "track") {
+        const res = await hass.callWS({
+          type: "call_service", domain: "music_assistant", service: "get_library",
+          service_data: { config_entry_id: MA_CONFIG_ENTRY, media_type: forceType, limit: 30 },
+          return_response: true,
+        });
+        const items = res?.response?.items || res?.items || [];
+        if (forceType === "album") setAlbums(items);
+        if (forceType === "artist") setArtists(items);
+        if (forceType === "track") setTracks(items);
+        setLoadedExtra((prev) => ({ ...prev, [forceType]: true }));
       }
     } catch (_) {
     } finally { setLoadingLib(false); }
   };
 
-  useEffect(() => { loadLibrary(); }, []);
+  useEffect(() => {
+    loadLibrary();
+    if (expanded) {
+      ["album", "artist", "track"].forEach((t) => loadLibrary(t));
+    }
+  }, [expanded]);
+
+  const localFuzzyMatch = (q) => {
+    const pool = [
+      ...tracks.map((x) => ({ ...x, media_type: "track" })),
+      ...artists.map((x) => ({ ...x, media_type: "artist" })),
+      ...albums.map((x) => ({ ...x, media_type: "album" })),
+      ...playlists.map((x) => ({ ...x, media_type: "playlist" })),
+      ...radios.map((x) => ({ ...x, media_type: "radio" })),
+    ];
+    const scored = [];
+    const seen = new Set();
+    for (const item of pool) {
+      const key = item.uri || `${item.media_type}:${item.name}`;
+      if (seen.has(key)) continue;
+      const s = Math.max(fuzzyScore(q, item.name), fuzzyScore(q, itemSearchText(item)) - 4);
+      if (s >= 45) {
+        seen.add(key);
+        scored.push({ item, s });
+      }
+    }
+    scored.sort((a, b) => b.s - a.s);
+    return scored.map((x) => x.item);
+  };
+
+  const selectLibTab = (t) => {
+    haptic(8);
+    setLibTab(t);
+    setSearchResults(null);
+    if ((t === "album" || t === "artist" || t === "track") && !loadedExtra[t]) {
+      loadLibrary(t);
+    }
+  };
+
+  const mergeSearchItems = (r, localList, q) => {
+    const remote = [
+      ...(r.tracks || []).map((x) => ({ ...x, media_type: "track" })),
+      ...(r.artists || []).map((x) => ({ ...x, media_type: "artist" })),
+      ...(r.albums || []).map((x) => ({ ...x, media_type: "album" })),
+      ...(r.playlists || []).map((x) => ({ ...x, media_type: "playlist" })),
+      ...(r.radio || []).map((x) => ({ ...x, media_type: "radio" })),
+    ];
+    const seen = new Set();
+    const out = [];
+    for (const item of [...remote, ...localList]) {
+      const key = item.uri || `${item.media_type}:${item.name}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const s = Math.max(fuzzyScore(q, item.name), fuzzyScore(q, itemSearchText(item)) - 4, 40);
+      out.push({ item, s });
+    }
+    out.sort((a, b) => b.s - a.s);
+    return out.map((x) => x.item);
+  };
+
+  const runSearch = async (e, overrideQ = null) => {
+    if (e) e.preventDefault();
+    const q = (overrideQ !== null ? overrideQ : searchQ).trim();
+    if (!q) { setSearchResults(null); setSearchFilter("all"); return; }
+    const localMatches = localFuzzyMatch(q);
+    if (localMatches.length > 0) setSearchResults(localMatches);
+    if (!hass?.callWS) return;
+    if (e) haptic(8);
+    setSearching(true);
+    try {
+      const fetchMA = async (term) => {
+        const res = await hass.callWS({
+          type: "call_service", domain: "music_assistant", service: "search",
+          service_data: { config_entry_id: MA_CONFIG_ENTRY, name: term, limit: 12 },
+          return_response: true,
+        });
+        return res?.response || res || {};
+      };
+      let r = await fetchMA(q);
+      const remoteCount = (r.tracks?.length || 0) + (r.artists?.length || 0) + (r.albums?.length || 0) + (r.playlists?.length || 0) + (r.radio?.length || 0);
+      // Typo fallback: if MA returned 0 hits but local fuzzy found a close match, re-query MA with that corrected name
+      if (remoteCount === 0 && localMatches.length > 0 && normStr(localMatches[0].name) !== normStr(q)) {
+        r = await fetchMA(localMatches[0].name);
+      }
+      setSearchResults(mergeSearchItems(r, localMatches, q));
+    } catch (_) {
+      setSearchResults(localMatches);
+    } finally { setSearching(false); }
+  };
+
+  useEffect(() => {
+    if (!expanded) return;
+    const q = searchQ.trim();
+    if (q.length < 2) return;
+    const instant = localFuzzyMatch(q);
+    if (instant.length > 0) setSearchResults(instant);
+    const tid = setTimeout(() => { runSearch(null, q); }, 450);
+    return () => clearTimeout(tid);
+  }, [searchQ, expanded]);
 
   const wholeSt = hass?.states?.[MA_GROUP];
   const playingSpk = MA_SPEAKERS.find((s) => hass?.states?.[s.id]?.state === "playing");
@@ -1102,7 +1291,7 @@ const MusicPanel = ({ hass, expanded = false, onOpenSheet }) => {
   const playItem = (item, type) => {
     haptic(12);
     hass.callService("music_assistant", "play_media", {
-      entity_id: activeId, media_id: item.uri, media_type: type, enqueue: "replace",
+      entity_id: activeId, media_id: item.uri, media_type: item.media_type || type, enqueue: "replace",
     });
   };
 
@@ -1111,11 +1300,11 @@ const MusicPanel = ({ hass, expanded = false, onOpenSheet }) => {
   const playerCore = h("div", { className: `tile np-card ${expanded ? "np-card-full" : "np-card-home"} ${isPlaying ? "is-active tone-sage gleam" : ""}` },
     h("div", { className: expanded ? "np-top np-top-full" : "np-top" },
       art
-        ? h("img", { src: art, alt: "", className: expanded ? "np-art np-art-xl" : "np-art np-art-home" })
-        : h("div", { className: `np-art np-art-empty ${expanded ? "np-art-xl" : "np-art-home"}` },
-            isPlaying ? h("div", { className: "eq-bars" }, h("i"), h("i"), h("i")) : h(SvgIcon, { d: ICONS.media, size: expanded ? 36 : 28, color: "var(--p-accent)" })
+        ? h("img", { src: art, alt: "", className: expanded ? "np-art np-art-hero" : "np-art np-art-home" })
+        : h("div", { className: `np-art np-art-empty ${expanded ? "np-art-hero" : "np-art-home"}` },
+            isPlaying ? h("div", { className: "eq-bars" }, h("i"), h("i"), h("i")) : h(SvgIcon, { d: ICONS.media, size: expanded ? 64 : 28, color: "var(--p-accent)" })
           ),
-      h("div", { className: "np-info" },
+      h("div", { className: expanded ? "np-info np-info-full" : "np-info" },
         h("div", { className: "np-badge mono" }, h("span", { className: `led ${isPlaying ? "led-sage" : ""}` }), h("span", null, activeName)),
         h("div", { className: expanded ? "np-track np-track-xl trunc" : "np-track np-track-home trunc" }, track),
         h("div", { className: expanded ? "np-artist np-artist-xl trunc" : "np-artist trunc" }, artist)
@@ -1182,7 +1371,35 @@ const MusicPanel = ({ hass, expanded = false, onOpenSheet }) => {
 
   if (!expanded) return playerCore;
 
-  const activeList = libTab === "radio" ? radios : playlists;
+  const libMap = { playlist: playlists, radio: radios, album: albums, artist: artists, track: tracks };
+  const isSearchMode = searchResults !== null;
+  const searchCounts = isSearchMode ? {
+    all: searchResults.length,
+    track: searchResults.filter((x) => x.media_type === "track").length,
+    artist: searchResults.filter((x) => x.media_type === "artist").length,
+    album: searchResults.filter((x) => x.media_type === "album").length,
+    playlist: searchResults.filter((x) => x.media_type === "playlist").length,
+    radio: searchResults.filter((x) => x.media_type === "radio").length,
+  } : null;
+  const searchFilterTabs = [
+    { id: "all", label: "All" },
+    { id: "track", label: "Songs" },
+    { id: "artist", label: "Artists" },
+    { id: "album", label: "Albums" },
+    { id: "playlist", label: "Playlists" },
+    { id: "radio", label: "Radio" },
+  ];
+  const filteredSearch = isSearchMode
+    ? (searchFilter === "all" ? searchResults : searchResults.filter((x) => x.media_type === searchFilter))
+    : [];
+  const activeList = isSearchMode ? filteredSearch : (libMap[libTab] || []);
+  const browseTabs = [
+    { id: "playlist", label: "Playlists", count: playlists.length },
+    { id: "radio", label: "Radio", count: radios.length },
+    { id: "album", label: "Albums", count: loadedExtra.album ? albums.length : null },
+    { id: "artist", label: "Artists", count: loadedExtra.artist ? artists.length : null },
+    { id: "track", label: "Tracks", count: loadedExtra.track ? tracks.length : null },
+  ];
 
   return h("div", { className: "music-full-grid" },
     h("div", { className: "music-left-col" },
@@ -1199,16 +1416,16 @@ const MusicPanel = ({ hass, expanded = false, onOpenSheet }) => {
 
     h("div", { className: "music-right-col" },
       h("div", { className: "sec-row" },
-        h("span", { className: "sec-label" }, isPlaying ? "Rooms · tap to join or leave · hold for volume" : "Rooms · tap to target · hold for volume"),
+        h("span", { className: "sec-label" }, "Rooms · tap speaker to join/leave · drag faders for volume"),
         h("button", {
           type: "button",
           className: `wh-pill mono ${activeId === MA_GROUP ? "is-on" : ""}`,
           onClick: () => { haptic(8); setFocusId(MA_GROUP); },
         }, "Whole House")
       ),
-      h("div", { className: "grid-3" },
+      h("div", { className: "np-spk-vol-list np-spk-vol-full" },
         MA_SPEAKERS.map((sp) =>
-          h(SpeakerTile, {
+          h(SpeakerVolRow, {
             key: sp.id, hass, sp,
             isJoined: joinedSet.has(sp.id),
             isFocused: !isPlaying && focusId === sp.id,
@@ -1218,34 +1435,75 @@ const MusicPanel = ({ hass, expanded = false, onOpenSheet }) => {
         )
       ),
 
-      h("div", { className: "sec-row", style: { marginTop: "4px" } },
-        h("div", { className: "lib-tabs" },
-          h("button", {
-            type: "button", className: `lib-tab ${libTab === "playlist" ? "is-sel" : ""}`,
-            onClick: () => { haptic(8); setLibTab("playlist"); },
-          }, `Playlists (${playlists.length})`),
-          h("button", {
-            type: "button", className: `lib-tab ${libTab === "radio" ? "is-sel" : ""}`,
-            onClick: () => { haptic(8); setLibTab("radio"); },
-          }, `Radio (${radios.length})`)
+      h("form", { className: "mus-search-bar", onSubmit: runSearch },
+        h("div", { className: "mus-search-ico" }, h(SvgIcon, { d: ICONS.search, size: 18, color: "currentColor" })),
+        h("input", {
+          type: "search",
+          className: "mus-search-input",
+          placeholder: "Search artists, albums, tracks, radio…",
+          value: searchQ,
+          onChange: (e) => {
+            setSearchQ(e.target.value);
+            if (!e.target.value.trim()) setSearchResults(null);
+          },
+        }),
+        searchQ && h("button", {
+          type: "button", className: "mus-search-clear",
+          onClick: () => { setSearchQ(""); setSearchResults(null); },
+          "aria-label": "Clear search",
+        }, h(SvgIcon, { d: ICONS.close, size: 16 })),
+        h("button", { type: "submit", className: "mus-search-btn", disabled: searching }, searching ? "…" : "Search")
+      ),
+
+      h("div", { className: "sec-row" },
+        h("div", { className: "lib-tabs lib-tabs-scroll" },
+          isSearchMode
+            ? searchFilterTabs.map((t) =>
+                h("button", {
+                  key: t.id,
+                  type: "button",
+                  className: `lib-tab ${searchFilter === t.id ? "is-sel" : ""}`,
+                  onClick: () => { haptic(8); setSearchFilter(t.id); },
+                }, `${t.label} (${searchCounts[t.id]})`)
+              )
+            : browseTabs.map((t) =>
+                h("button", {
+                  key: t.id,
+                  type: "button",
+                  className: `lib-tab ${libTab === t.id ? "is-sel" : ""}`,
+                  onClick: () => selectLibTab(t.id),
+                }, t.count != null ? `${t.label} (${t.count})` : t.label)
+              )
         ),
-        h("button", { type: "button", className: "text-pill mono", onClick: loadLibrary }, loadingLib ? "Syncing…" : "Refresh")
+        isSearchMode
+          ? h("button", {
+              type: "button", className: "text-pill mono",
+              onClick: () => { haptic(8); setSearchResults(null); setSearchFilter("all"); },
+            }, "← Library")
+          : h("button", { type: "button", className: "text-pill mono", onClick: () => loadLibrary(libTab) }, loadingLib ? "Syncing…" : "Refresh")
       ),
 
       activeList.length > 0
         ? h("div", { className: "grid-2 lib-scroll" },
-            activeList.map((item) =>
+            activeList.map((item, idx) =>
               h(MediaLibraryTile, {
-                key: item.uri, item, mediaType: libTab,
-                onPlay: () => playItem(item, libTab),
+                key: `${item.uri || item.name}-${idx}`,
+                item,
+                mediaType: item.media_type || libTab,
+                showType: isSearchMode,
+                onPlay: () => playItem(item, item.media_type || libTab),
                 onHold: () => onOpenSheet({ type: "playlist", playlist: item, targetId: activeId, targetName: activeName }),
               })
             )
           )
         : h("div", { className: "tile empty-pl" },
-            loadingLib
-              ? `Loading ${libTab === "radio" ? "radio stations" : "playlists"} from Music Assistant…`
-              : `No ${libTab === "radio" ? "radio stations" : "favourited playlists"} found in Music Assistant — add some in MA and tap Refresh.`
+            searching
+              ? `Searching Music Assistant for "${searchQ}"…`
+              : isSearchMode
+                ? `No results found for "${searchQ}".`
+                : loadingLib
+                  ? `Loading ${libTab}s from Music Assistant…`
+                  : `No ${libTab}s found in Music Assistant — tap Refresh or use Search above.`
           )
     )
   );
@@ -2392,6 +2650,10 @@ const STYLES = `
   padding-right: 2px; scrollbar-width: thin;
 }
 .np-spk-vol-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; flex-shrink: 0; }
+.np-spk-vol-full { gap: 10px; }
+.np-spk-vol-full .spk-fader-head { height: 56px; font-size: 13px; border-radius: 12px; }
+.np-spk-vol-full .spk-fader-track { height: 156px; border-radius: 14px; }
+.np-spk-vol-full .spk-fader-pct { font-size: 13px; padding-bottom: 10px; }
 .spk-fader-col {
   display: flex; flex-direction: column; align-items: stretch; gap: 5px; min-width: 0;
 }
@@ -2470,11 +2732,79 @@ const STYLES = `
 .music-full-grid { display: grid; grid-template-columns: 1.05fr 1.35fr; gap: 16px; height: calc(100dvh - 122px); max-height: calc(100dvh - 122px); }
 @media (max-width: 900px) { .music-full-grid { grid-template-columns: 1fr; height: auto; max-height: none; } }
 .music-left-col, .music-right-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.np-card-full { padding: 22px; justify-content: space-between; gap: 18px; }
-.np-top-full { gap: 18px; }
-.np-art-xl { width: 112px; height: 112px; border-radius: 16px; }
-.np-track-xl { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
-.np-artist-xl { font-size: 15px; }
+.np-card-full { padding: 20px 22px; flex: 1; min-height: 0; justify-content: space-between; gap: 14px; }
+.np-top-full { flex-direction: column; align-items: center; text-align: center; gap: 14px; flex: 1; justify-content: center; min-height: 0; }
+.np-art-hero {
+  width: min(260px, 34dvh); height: min(260px, 34dvh); border-radius: 22px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.np-info-full { align-items: center; width: 100%; }
+.np-info-full .np-badge { justify-content: center; }
+.np-track-xl { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; max-width: 100%; }
+.np-artist-xl { font-size: 15px; max-width: 100%; }
+.mus-search-bar {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  height: 50px; padding: 0 7px 0 16px; border-radius: 999px; flex-shrink: 0;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(255, 255, 255, 0.09) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    inset 0 -1px 0 rgba(159, 199, 184, 0.18),
+    0 10px 28px rgba(0, 0, 0, 0.28);
+  transition: transform 300ms cubic-bezier(0.34, 1.38, 0.64, 1), border-color 180ms ease, box-shadow 220ms ease;
+}
+.mus-search-bar:focus-within {
+  transform: scale(1.012);
+  border-color: rgba(159, 199, 184, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(159, 199, 184, 0.38),
+    0 12px 32px rgba(0, 0, 0, 0.36),
+    0 0 0 3px rgba(159, 199, 184, 0.12);
+}
+.theme-light .mus-search-bar {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.52) 50%, rgba(255, 255, 255, 0.72) 100%);
+  border-color: rgba(22, 28, 26, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(22, 28, 26, 0.08),
+    0 8px 22px rgba(22, 28, 26, 0.08);
+}
+.mus-search-ico { display: inline-flex; align-items: center; flex-shrink: 0; color: var(--p-muted); transition: color 180ms ease, transform 260ms cubic-bezier(0.34, 1.38, 0.64, 1); }
+.mus-search-bar:focus-within .mus-search-ico { color: var(--p-accent); transform: scale(1.08); }
+.mus-search-input {
+  flex: 1; min-width: 0; height: 100%; background: transparent; border: 0; outline: none;
+  color: var(--p-ink); font-family: var(--font-display); font-size: 14.5px; font-weight: 500;
+}
+.mus-search-input::placeholder { color: var(--p-muted); font-weight: 400; }
+.mus-search-clear {
+  width: 32px; height: 32px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  color: var(--p-ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  transition: transform 220ms cubic-bezier(0.34, 1.38, 0.64, 1);
+}
+.mus-search-clear:active { transform: scale(0.9); }
+.mus-search-btn {
+  height: 36px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid rgba(159, 199, 184, 0.45);
+  background: linear-gradient(145deg, rgba(159, 199, 184, 0.34) 0%, rgba(111, 163, 144, 0.22) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(159, 199, 184, 0.24),
+    0 4px 12px rgba(0, 0, 0, 0.22);
+  color: var(--p-ink); font-family: var(--font-display); font-size: 13px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+  transition: transform 240ms cubic-bezier(0.34, 1.38, 0.64, 1), background 160ms ease;
+}
+.mus-search-btn:active { transform: scale(0.94); }
+.theme-light .mus-search-btn {
+  background: linear-gradient(145deg, rgba(52, 120, 96, 0.18), rgba(52, 120, 96, 0.10));
+  border-color: rgba(52, 120, 96, 0.30);
+}
+.lib-tabs-scroll { overflow-x: auto; scrollbar-width: none; max-width: calc(100% - 86px); }
+.lib-tabs-scroll::-webkit-scrollbar { display: none; }
+.lib-tab { flex-shrink: 0; }
 .np-controls-big { gap: 10px; }
 .np-big-sm {
   width: 54px; height: 54px; border-radius: 14px;
