@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Phone Bauhaus — Interactive Demo</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #FCF9F5; overflow: hidden; }
+    phone-bauhaus-card { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <phone-bauhaus-card id="card"></phone-bauhaus-card>
+  <script type="module">
+    import "./phone-bauhaus-card.js";
+    const card = document.getElementById("card");
+    const mk = (entity_id, state, attributes = {}) => ({ entity_id, state: String(state), attributes });
+
+    const states = {
+      "person.alex": mk("person.alex", "home"),
+      "person.sam": mk("person.sam", "home"),
+      "sensor.shelley_em_channel_1_power": mk("sensor.shelley_em_channel_1_power", "482", { unit_of_measurement: "W" }),
+      "weather.home_2": mk("weather.home_2", "partlycloudy", { temperature: 12.4, apparent_temperature: 11.2, humidity: 68, wind_speed: 14, wind_speed_unit: "km/h", pressure: 1018, pressure_unit: "hPa" }),
+      "lock.front_entrance": mk("lock.front_entrance", "locked"),
+      "camera.front_door_2": mk("camera.front_door_2", "idle"),
+      "remote.shield": mk("remote.shield", "on", { current_activity: "Netflix" }),
+      "cover.living_room_blinds": mk("cover.living_room_blinds", "open", { current_position: 72 }),
+      "cover.living_room_blind_left_cover": mk("cover.living_room_blind_left_cover", "open", { current_position: 72 }),
+      "cover.living_room_blind_right_cover": mk("cover.living_room_blind_right_cover", "open", { current_position: 72 }),
+      "input_boolean.cleaner_mode": mk("input_boolean.cleaner_mode", "off"),
+      "switch.roommind_vacation": mk("switch.roommind_vacation", "off"),
+      "switch.dehumidifier_switch": mk("switch.dehumidifier_switch", "off"),
+      "light.living_room_dimmer_533a89fe_level_on_off": mk("light.living_room_dimmer_533a89fe_level_on_off", "on", { brightness: 185 }),
+      "light.sofa_light": mk("light.sofa_light", "on", { brightness: 160, color_temp_kelvin: 2700 }),
+      "light.bookcase_both": mk("light.bookcase_both", "on", { brightness: 140 }),
+      "light.purple_lamp_bulb_light": mk("light.purple_lamp_bulb_light", "off", { brightness: 0 }),
+      "light.bedroom_dimmer_level_on_off": mk("light.bedroom_dimmer_level_on_off", "off", { brightness: 0 }),
+      "light.hzc_dimmer_switch_zb3_0_level_on_off": mk("light.hzc_dimmer_switch_zb3_0_level_on_off", "off", { brightness: 0 }),
+      "light.alex_s_bedside_bulb": mk("light.alex_s_bedside_bulb", "on", { brightness: 90 }),
+      "light.kitchen_dimmer_level_on_off": mk("light.kitchen_dimmer_level_on_off", "on", { brightness: 190 }),
+      "light.kitchen_lamp_on_off": mk("light.kitchen_lamp_on_off", "off", { brightness: 0 }),
+      "light.stairs_2": mk("light.stairs_2", "on", { brightness: 130 }),
+      "light.wled_handrail": mk("light.wled_handrail", "off", { brightness: 0 }),
+      "light.hall_hall_bulb": mk("light.hall_hall_bulb", "off", { brightness: 0 }),
+      "light.wall_tablet_wall_tablet_rgb": mk("light.wall_tablet_wall_tablet_rgb", "off", { brightness: 0 }),
+      "light.maya_s_dimmer_switch": mk("light.maya_s_dimmer_switch", "off", { brightness: 0 }),
+      "light.cupboard_lights": mk("light.cupboard_lights", "on", { brightness: 200 }),
+      "light.mayas_rgb_light": mk("light.mayas_rgb_light", "off", { brightness: 0 }),
+      "light.shed_ceiling_led": mk("light.shed_ceiling_led", "off", { brightness: 0 }),
+      "light.mi_desk_light": mk("light.mi_desk_light", "off", { brightness: 0 }),
+      "climate.roommind_living_room": mk("climate.roommind_living_room", "heat", { current_temperature: 20.4, temperature: 21.5, hvac_action: "heating" }),
+      "climate.roommind_bathroom": mk("climate.roommind_bathroom", "heat", { current_temperature: 21.0, temperature: 22.0, hvac_action: "heating" }),
+      "climate.roommind_bedroom": mk("climate.roommind_bedroom", "heat", { current_temperature: 19.2, temperature: 19.0, hvac_action: "idle" }),
+      "climate.roommind_kitchen": mk("climate.roommind_kitchen", "heat", { current_temperature: 20.1, temperature: 20.0, hvac_action: "idle" }),
+      "climate.roommind_hall": mk("climate.roommind_hall", "heat", { current_temperature: 18.8, temperature: 19.0, hvac_action: "idle" }),
+      "climate.roommind_maya_s_room": mk("climate.roommind_maya_s_room", "heat", { current_temperature: 19.6, temperature: 19.5, hvac_action: "idle" }),
+      "media_player.whole_house": mk("media_player.whole_house", "playing", { media_title: "Midnight City", media_artist: "M83", volume_level: 0.42 }),
+      "media_player.living_room_pair_2": mk("media_player.living_room_pair_2", "playing", { media_title: "Midnight City", media_artist: "M83", volume_level: 0.42 }),
+      "media_player.kitchen_display": mk("media_player.kitchen_display", "idle", { volume_level: 0.35 }),
+      "media_player.bedroom_3": mk("media_player.bedroom_3", "idle", { volume_level: 0.30 }),
+      "media_player.amzn_echo_show_5": mk("media_player.amzn_echo_show_5", "idle", { volume_level: 0.45 }),
+      "media_player.sofa_echo_show_8": mk("media_player.sofa_echo_show_8", "idle", { volume_level: 0.30 }),
+      "media_player.amzn_echo_show_8": mk("media_player.amzn_echo_show_8", "idle", { volume_level: 0.25 }),
+    };
+
+    const patch = (id, st, attrs) => {
+      if (!states[id]) return;
+      states[id] = { ...states[id], state: st !== undefined ? String(st) : states[id].state, attributes: attrs ? { ...states[id].attributes, ...attrs } : states[id].attributes };
+    };
+
+    const callService = async (domain, service, data = {}) => {
+      const ids = Array.isArray(data.entity_id) ? data.entity_id : [data.entity_id];
+      ids.forEach((id) => {
+        if (!id || !states[id]) return;
+        if (domain === "light") {
+          if (service === "turn_off") patch(id, "off", { brightness: 0 });
+          else patch(id, "on", { brightness: data.brightness_pct != null ? Math.round(data.brightness_pct * 2.55) : 180 });
+        } else if (domain === "lock") patch(id, service === "unlock" ? "unlocked" : "locked");
+        else if (domain === "switch" || domain === "input_boolean" || domain === "remote") {
+          if (service === "turn_off") patch(id, "off");
+          else if (service === "turn_on") patch(id, "on");
+          else patch(id, states[id].state === "on" ? "off" : "on");
+        } else if (domain === "cover") {
+          const p = service === "open_cover" ? 100 : service === "close_cover" ? 0 : (data.position ?? 50);
+          patch(id, p > 0 ? "open" : "closed", { current_position: p });
+        } else if (domain === "climate") {
+          if (service === "set_temperature") patch(id, "heat", { temperature: data.temperature, hvac_action: data.temperature > states[id].attributes.current_temperature ? "heating" : "idle" });
+          else if (service === "set_hvac_mode") patch(id, data.hvac_mode, { hvac_action: data.hvac_mode === "off" ? "off" : "idle" });
+        } else if (domain === "media_player") {
+          if (service === "media_play_pause") patch(id, states[id].state === "playing" ? "paused" : "playing");
+          else if (service === "volume_set") patch(id, undefined, { volume_level: data.volume_level });
+        }
+      });
+      render();
+    };
+
+    const render = () => { card.hass = { states: { ...states }, callService, callWS: async () => ({ response: { items: [] } }) }; };
+    card.setConfig({});
+    render();
+  </script>
+</body>
+</html>

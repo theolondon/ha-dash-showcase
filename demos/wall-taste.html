@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#161c1a" />
+  <title>Wall Taste — Interactive Demo</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #161c1a; color: #e3e2da; overflow: hidden; }
+    wall-taste-card { display: block; width: 100%; height: 100%; }
+    #demo-toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-16px);
+      background: rgba(24, 32, 30, 0.94); border: 1px solid rgba(159, 199, 184, 0.45);
+      color: #e3e2da; padding: 7px 14px; border-radius: 999px; font: 500 12.5px/1.2 -apple-system, sans-serif;
+      z-index: 9999; opacity: 0; pointer-events: none; transition: opacity 180ms ease, transform 200ms ease;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45); white-space: nowrap;
+    }
+    #demo-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div id="demo-toast">Interactive Demo</div>
+  <wall-taste-card id="card"></wall-taste-card>
+
+  <script type="module">
+    import "./wall-taste-card.js";
+
+    const card = document.getElementById("card");
+    const toast = document.getElementById("demo-toast");
+    let toastTimer = null;
+    const showToast = (msg) => {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1600);
+    };
+
+    const mk = (entity_id, state, attributes = {}) => ({
+      entity_id, state: String(state), attributes,
+      last_changed: new Date().toISOString(), last_updated: new Date().toISOString(),
+    });
+
+    const nowMs = Date.now();
+    const hourlyForecasts = Array.from({ length: 24 }, (_, i) => ({
+      datetime: new Date(nowMs + i * 3600000).toISOString(),
+      condition: i % 5 === 0 ? "rainy" : i % 3 === 0 ? "partlycloudy" : "cloudy",
+      temperature: +(11.5 + Math.sin(i / 4) * 3.2).toFixed(1),
+      apparent_temperature: +(9.8 + Math.sin(i / 4) * 3.0).toFixed(1),
+      precipitation_probability: [10, 15, 25, 45, 70, 60, 35, 20, 10, 5, 15, 30][i % 12],
+      precipitation: i % 5 === 0 ? 1.8 : 0.0,
+      uv_index: i > 2 && i < 10 ? Math.max(0, Math.round(Math.sin((i - 2) / 8 * Math.PI) * 5)) : 0,
+      cloud_coverage: 45 + (i * 7) % 50,
+      wind_speed: 14 + (i % 6) * 3,
+      wind_gust_speed: 24 + (i % 6) * 5,
+      wind_bearing: 230 + (i * 8) % 60,
+      humidity: 68 + (i % 5) * 4,
+    }));
+
+    const dailyForecasts = [
+      { condition: "partlycloudy", temperature: 14.2, templow: 8.1, precipitation_probability: 15, precipitation: 0.0, wind_speed: 16, wind_gust_speed: 28, wind_bearing: 240, humidity: 72, cloud_coverage: 55, uv_index: 3, apparent_temperature: 12.8 },
+      { condition: "sunny", temperature: 16.5, templow: 9.0, precipitation_probability: 5, precipitation: 0.0, wind_speed: 12, wind_gust_speed: 21, wind_bearing: 210, humidity: 64, cloud_coverage: 20, uv_index: 5, apparent_temperature: 15.8 },
+      { condition: "rainy", temperature: 12.1, templow: 7.4, precipitation_probability: 80, precipitation: 8.4, wind_speed: 26, wind_gust_speed: 44, wind_bearing: 255, humidity: 86, cloud_coverage: 96, uv_index: 1, apparent_temperature: 9.5 },
+      { condition: "cloudy", temperature: 13.0, templow: 7.8, precipitation_probability: 25, precipitation: 0.4, wind_speed: 18, wind_gust_speed: 31, wind_bearing: 260, humidity: 78, cloud_coverage: 88, uv_index: 2, apparent_temperature: 11.4 },
+      { condition: "rainy", temperature: 11.4, templow: 6.5, precipitation_probability: 70, precipitation: 6.2, wind_speed: 29, wind_gust_speed: 52, wind_bearing: 220, humidity: 88, cloud_coverage: 98, uv_index: 1, apparent_temperature: 8.4 },
+      { condition: "partlycloudy", temperature: 13.8, templow: 6.9, precipitation_probability: 20, precipitation: 0.2, wind_speed: 15, wind_gust_speed: 27, wind_bearing: 270, humidity: 74, cloud_coverage: 52, uv_index: 3, apparent_temperature: 12.5 },
+      { condition: "sunny", temperature: 15.9, templow: 8.3, precipitation_probability: 10, precipitation: 0.0, wind_speed: 11, wind_gust_speed: 19, wind_bearing: 195, humidity: 66, cloud_coverage: 18, uv_index: 5, apparent_temperature: 15.2 },
+      { condition: "cloudy", temperature: 12.6, templow: 7.1, precipitation_probability: 35, precipitation: 1.1, wind_speed: 21, wind_gust_speed: 36, wind_bearing: 245, humidity: 80, cloud_coverage: 90, uv_index: 2, apparent_temperature: 10.9 },
+      { condition: "lightning-rainy", temperature: 10.8, templow: 5.9, precipitation_probability: 85, precipitation: 14.5, wind_speed: 34, wind_gust_speed: 62, wind_bearing: 230, humidity: 90, cloud_coverage: 100, uv_index: 1, apparent_temperature: 7.6 },
+      { condition: "partlycloudy", temperature: 14.0, templow: 7.5, precipitation_probability: 15, precipitation: 0.0, wind_speed: 14, wind_gust_speed: 24, wind_bearing: 250, humidity: 71, cloud_coverage: 48, uv_index: 3, apparent_temperature: 13.1 },
+    ].map((d, i) => ({ ...d, datetime: new Date(nowMs + i * 86400000).toISOString() }));
+
+    const PLAYLISTS = [
+      { uri: "spotify://playlist/chill", name: "Sunday Morning Coffee" },
+      { uri: "spotify://playlist/focus", name: "Deep Focus Synth" },
+      { uri: "spotify://playlist/kitchen", name: "Cooking Jazz" },
+      { uri: "spotify://playlist/evening", name: "Warm Acoustic" },
+    ];
+    const RADIOS = [
+      { uri: "radio://bbc6", name: "BBC Radio 6 Music" },
+      { uri: "radio://fip", name: "FIP Electro" },
+      { uri: "radio://nts1", name: "NTS Radio 1" },
+      { uri: "radio://jazzfm", name: "Jazz FM" },
+    ];
+
+    const states = {
+      "sensor.hall_wall_tablet_face": mk("sensor.hall_wall_tablet_face", "Alex"),
+      "weather.home_2": mk("weather.home_2", "partlycloudy", { temperature: 12.4, apparent_temperature: 11.1, humidity: 68, wind_speed: 14, wind_speed_unit: "km/h", wind_bearing: 245, pressure: 1018, cloud_coverage: 58, visibility: 10, uv_index: 2 }),
+      "sensor.home_max_temperature_24h": mk("sensor.home_max_temperature_24h", "14.2"),
+      "sensor.home_min_temperature_24h": mk("sensor.home_min_temperature_24h", "8.1"),
+      "sensor.google_weather_hourly_forecasts_full_hourly_forecast": mk("sensor.google_weather_hourly_forecasts_full_hourly_forecast", new Date().toISOString(), { forecasts: hourlyForecasts }),
+
+      "climate.roommind_living_room": mk("climate.roommind_living_room", "heat", { friendly_name: "Living Room", current_temperature: 20.4, temperature: 21.5, current_humidity: 54, hvac_action: "heating", preset_mode: "comfort", preset_modes: ["none", "comfort", "eco", "manual"] }),
+      "climate.roommind_bedroom": mk("climate.roommind_bedroom", "heat", { friendly_name: "Bedroom", current_temperature: 19.2, temperature: 19.0, current_humidity: 58, hvac_action: "idle", preset_mode: "eco", preset_modes: ["none", "comfort", "eco", "manual"] }),
+      "climate.roommind_kitchen": mk("climate.roommind_kitchen", "heat", { friendly_name: "Kitchen", current_temperature: 20.1, temperature: 20.0, current_humidity: 56, hvac_action: "idle", preset_mode: "none", preset_modes: ["none", "comfort", "eco", "manual"] }),
+      "climate.roommind_hall": mk("climate.roommind_hall", "heat", { friendly_name: "Hall", current_temperature: 18.8, temperature: 19.0, current_humidity: 52, hvac_action: "idle", preset_mode: "none", preset_modes: ["none", "comfort", "eco", "manual"] }),
+      "climate.roommind_maya_s_room": mk("climate.roommind_maya_s_room", "heat", { friendly_name: "Maya's Room", current_temperature: 19.6, temperature: 19.5, current_humidity: 55, hvac_action: "idle", preset_mode: "none", preset_modes: ["none", "comfort", "eco", "manual"] }),
+      "climate.roommind_bathroom": mk("climate.roommind_bathroom", "heat", { friendly_name: "Bathroom", current_temperature: 21.0, temperature: 22.0, current_humidity: 67, hvac_action: "heating", preset_mode: "comfort", preset_modes: ["none", "comfort", "eco", "manual"] }),
+      "switch.roommind_vacation": mk("switch.roommind_vacation", "off"),
+
+      "light.living_room_dimmer_533a89fe_level_on_off": mk("light.living_room_dimmer_533a89fe_level_on_off", "on", { brightness: 180, supported_color_modes: ["brightness"] }),
+      "light.sofa_light": mk("light.sofa_light", "on", { brightness: 155, color_temp_kelvin: 2700, supported_color_modes: ["color_temp"] }),
+      "light.bookcase_both": mk("light.bookcase_both", "on", { brightness: 140, rgb_color: [245, 168, 84], supported_color_modes: ["rgb"] }),
+      "light.purple_lamp_bulb_light": mk("light.purple_lamp_bulb_light", "off", { brightness: 0, supported_color_modes: ["rgb"] }),
+      "light.bedroom_dimmer_level_on_off": mk("light.bedroom_dimmer_level_on_off", "off", { brightness: 0, supported_color_modes: ["brightness"] }),
+      "light.hzc_dimmer_switch_zb3_0_level_on_off": mk("light.hzc_dimmer_switch_zb3_0_level_on_off", "off", { brightness: 0, supported_color_modes: ["brightness"] }),
+      "light.alex_s_bedside_bulb": mk("light.alex_s_bedside_bulb", "on", { brightness: 95, color_temp_kelvin: 2200, supported_color_modes: ["color_temp"] }),
+      "light.maya_s_dimmer_switch": mk("light.maya_s_dimmer_switch", "off", { brightness: 0, supported_color_modes: ["brightness"] }),
+      "light.cupboard_lights": mk("light.cupboard_lights", "on", { brightness: 200, supported_color_modes: ["brightness"] }),
+      "light.mayas_rgb_light": mk("light.mayas_rgb_light", "off", { brightness: 0, supported_color_modes: ["rgb"] }),
+      "light.kitchen_dimmer_level_on_off": mk("light.kitchen_dimmer_level_on_off", "on", { brightness: 190, supported_color_modes: ["brightness"] }),
+      "light.kitchen_lamp_on_off": mk("light.kitchen_lamp_on_off", "off", { brightness: 0, supported_color_modes: ["brightness"] }),
+      "light.stairs_2": mk("light.stairs_2", "on", { brightness: 130, supported_color_modes: ["rgb"] }),
+      "light.wled_handrail": mk("light.wled_handrail", "off", { brightness: 0, supported_color_modes: ["rgb"] }),
+      "light.wall_tablet_wall_tablet_rgb": mk("light.wall_tablet_wall_tablet_rgb", "off", { brightness: 0, supported_color_modes: ["rgb"] }),
+      "light.shed_ceiling_led": mk("light.shed_ceiling_led", "off", { brightness: 0, supported_color_modes: ["brightness"] }),
+      "light.mi_desk_light": mk("light.mi_desk_light", "off", { brightness: 0, supported_color_modes: ["color_temp"] }),
+
+      "cover.living_room_blinds": mk("cover.living_room_blinds", "open", { current_position: 72 }),
+      "cover.living_room_blind_left_cover": mk("cover.living_room_blind_left_cover", "open", { current_position: 72 }),
+      "cover.living_room_blind_right_cover": mk("cover.living_room_blind_right_cover", "open", { current_position: 72 }),
+      "switch.outside_hall_switch": mk("switch.outside_hall_switch", "off"),
+      "switch.dehumidifier_switch": mk("switch.dehumidifier_switch", "off"),
+      "lock.front_entrance": mk("lock.front_entrance", "locked"),
+      "remote.shield": mk("remote.shield", "on", { current_activity: "Netflix" }),
+
+      "media_player.whole_house": mk("media_player.whole_house", "playing", {
+        friendly_name: "Whole House", media_title: "Midnight City", media_artist: "M83", volume_level: 0.44,
+        group_members: ["media_player.living_room_pair_2", "media_player.kitchen_display", "media_player.amzn_echo_show_5"],
+      }),
+      "media_player.living_room_pair_2": mk("media_player.living_room_pair_2", "playing", { friendly_name: "Living pair", volume_level: 0.48 }),
+      "media_player.kitchen_display": mk("media_player.kitchen_display", "playing", { friendly_name: "Kitchen", volume_level: 0.36 }),
+      "media_player.bedroom_3": mk("media_player.bedroom_3", "idle", { friendly_name: "Bedroom", volume_level: 0.28 }),
+      "media_player.amzn_echo_show_5": mk("media_player.amzn_echo_show_5", "playing", { friendly_name: "Hall Show 5", volume_level: 0.42 }),
+      "media_player.sofa_echo_show_8": mk("media_player.sofa_echo_show_8", "idle", { friendly_name: "Sofa Echo", volume_level: 0.30 }),
+      "media_player.amzn_echo_show_8": mk("media_player.amzn_echo_show_8", "idle", { friendly_name: "Echo Show 8", volume_level: 0.25 }),
+    };
+
+    const patch = (id, st, attrs) => {
+      if (!states[id]) return;
+      states[id] = { ...states[id], state: st !== undefined ? String(st) : states[id].state, attributes: attrs ? { ...states[id].attributes, ...attrs } : states[id].attributes };
+    };
+
+    const callWS = async (msg) => {
+      if (msg.domain === "weather" && msg.service === "get_forecasts") {
+        return { response: { "weather.home_2": { forecast: dailyForecasts } } };
+      }
+      if (msg.domain === "music_assistant" && msg.service === "get_library") {
+        return { response: { items: msg.service_data?.media_type === "radio" ? RADIOS : PLAYLISTS } };
+      }
+      return {};
+    };
+
+    const callService = async (domain, service, data = {}) => {
+      const id = data.entity_id;
+      if (domain === "light" && id) {
+        if (service === "turn_off") patch(id, "off", { brightness: 0 });
+        if (service === "turn_on") patch(id, "on", { brightness: data.brightness_pct != null ? Math.round(data.brightness_pct * 2.55) : (states[id]?.attributes?.brightness || 180), ...(data.color_temp_kelvin ? { color_temp_kelvin: data.color_temp_kelvin } : {}) });
+      } else if (domain === "climate" && id) {
+        if (service === "set_temperature") {
+          const cur = states[id]?.attributes?.current_temperature || 20;
+          patch(id, "heat", { temperature: data.temperature, hvac_action: data.temperature > cur ? "heating" : "idle" });
+        } else if (service === "set_preset_mode") patch(id, undefined, { preset_mode: data.preset_mode });
+        else if (service === "set_hvac_mode") patch(id, data.hvac_mode, { hvac_action: data.hvac_mode === "off" ? "off" : "idle" });
+      } else if (domain === "switch" || domain === "remote") {
+        if (service === "toggle" && id) patch(id, states[id]?.state === "on" ? "off" : "on");
+      } else if (domain === "lock" && id) {
+        patch(id, service === "unlock" ? "unlocked" : "locked");
+      } else if (domain === "cover" && id) {
+        const p = service === "open_cover" ? 100 : service === "close_cover" ? 0 : (data.position ?? 50);
+        ["cover.living_room_blinds", "cover.living_room_blind_left_cover", "cover.living_room_blind_right_cover"].forEach((c) => patch(c, p > 0 ? "open" : "closed", { current_position: p }));
+      } else if (domain === "media_player" && id) {
+        if (service === "media_play_pause") patch(id, states[id]?.state === "playing" ? "paused" : "playing");
+        else if (service === "volume_set") patch(id, undefined, { volume_level: data.volume_level });
+        else if (service === "join") {
+          const cur = new Set(states[id]?.attributes?.group_members || []);
+          (data.group_members || []).forEach((m) => { cur.add(m); patch(m, "playing"); });
+          patch(id, undefined, { group_members: [...cur] });
+        } else if (service === "unjoin") {
+          const cur = new Set(states["media_player.whole_house"]?.attributes?.group_members || []);
+          cur.delete(id);
+          patch("media_player.whole_house", undefined, { group_members: [...cur] });
+          patch(id, "idle");
+        }
+      } else if (domain === "music_assistant" && service === "play_media") {
+        const all = [...PLAYLISTS, ...RADIOS];
+        const found = all.find((x) => x.uri === data.media_id);
+        patch(id, "playing", { media_title: found?.name || "Playing", media_artist: data.media_type === "radio" ? "Live Radio" : "Playlist" });
+      } else if (domain === "scene") {
+        showToast(`Scene: ${id.replace("scene.", "").replace(/_/g, " ")} (1s fade)`);
+      }
+      render();
+    };
+
+    const render = () => {
+      card.hass = { states: { ...states }, callService, callWS };
+    };
+    card.setConfig({});
+    render();
+  </script>
+</body>
+</html>

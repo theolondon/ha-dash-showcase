@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#161c1a" />
+  <title>Phone Taste — Interactive Liquid Glass Demo</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #101513;
+      color: #e3e2da;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    phone-taste-card {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #demo-toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: rgba(24, 32, 30, 0.92);
+      border: 1px solid rgba(159, 199, 184, 0.45);
+      color: #e3e2da;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      white-space: nowrap;
+    }
+    #demo-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="demo-toast">Interactive Demo Mode</div>
+  <phone-taste-card id="card"></phone-taste-card>
+
+  <script type="module">
+    import "./phone-taste-card.js?v=2";
+
+    const card = document.getElementById("card");
+    const toast = document.getElementById("demo-toast");
+    let toastTimer = null;
+    const showToast = (msg) => {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+    };
+
+    const mk = (entity_id, state, attributes = {}) => ({
+      entity_id,
+      state: String(state),
+      attributes,
+      last_changed: new Date().toISOString(),
+      last_updated: new Date().toISOString(),
+    });
+
+    const LIGHT_IDS = [
+      "light.sofa_light",
+      "light.living_room_dimmer_533a89fe_level_on_off",
+      "light.bookcase_both",
+      "light.mi_desk_light",
+      "light.purple_lamp_bulb_light",
+      "light.alex_s_bedside_bulb",
+      "light.hzc_dimmer_switch_zb3_0_level_on_off",
+      "light.bedroom_dimmer_level_on_off",
+      "light.kitchen_dimmer_level_on_off",
+      "light.kitchen_lamp_on_off",
+      "light.cupboard_lights",
+      "light.hall_hall_bulb",
+      "light.stairs_2",
+      "light.wled_handrail",
+      "light.wall_tablet_wall_tablet_rgb",
+      "light.maya_s_dimmer_switch",
+      "light.mayas_rgb_light",
+      "light.shed_ceiling_led",
+    ];
+
+    const states = {
+      // People
+      "person.alex": mk("person.alex", "home", { friendly_name: "Alex" }),
+      "person.sam": mk("person.sam", "home", { friendly_name: "Sam" }),
+
+      // Power & Weather
+      "sensor.shelley_em_channel_1_power": mk("sensor.shelley_em_channel_1_power", "482", { unit_of_measurement: "W", friendly_name: "Home Power" }),
+      "weather.home_2": mk("weather.home_2", "partlycloudy", {
+        temperature: 12.4,
+        humidity: 68,
+        wind_speed: 14,
+        pressure: 1018,
+        friendly_name: "Home",
+        forecast: [
+          { datetime: new Date(Date.now() + 86400000).toISOString(), condition: "sunny", temperature: 15, templow: 8 },
+          { datetime: new Date(Date.now() + 2 * 86400000).toISOString(), condition: "cloudy", temperature: 13, templow: 7 },
+          { datetime: new Date(Date.now() + 3 * 86400000).toISOString(), condition: "rainy", temperature: 11, templow: 6 },
+          { datetime: new Date(Date.now() + 4 * 86400000).toISOString(), condition: "partlycloudy", temperature: 14, templow: 8 },
+        ],
+      }),
+
+      // Lights
+      "light.sofa_light": mk("light.sofa_light", "on", { friendly_name: "Sofa Light", brightness: 185, color_temp_kelvin: 2700, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: ["color_temp"] }),
+      "light.living_room_dimmer_533a89fe_level_on_off": mk("light.living_room_dimmer_533a89fe_level_on_off", "on", { friendly_name: "Living Room Dimmer", brightness: 115, supported_color_modes: ["brightness"] }),
+      "light.bookcase_both": mk("light.bookcase_both", "on", { friendly_name: "Bookcase", brightness: 160, rgb_color: [245, 168, 84], supported_color_modes: ["rgb"] }),
+      "light.mi_desk_light": mk("light.mi_desk_light", "off", { friendly_name: "Desk Light", brightness: 0, color_temp_kelvin: 3200, min_color_temp_kelvin: 2700, max_color_temp_kelvin: 6500, supported_color_modes: ["color_temp"] }),
+      "light.purple_lamp_bulb_light": mk("light.purple_lamp_bulb_light", "off", { friendly_name: "Accent Lamp", brightness: 0, rgb_color: [176, 132, 245], supported_color_modes: ["rgb"] }),
+      "light.alex_s_bedside_bulb": mk("light.alex_s_bedside_bulb", "on", { friendly_name: "Alex's Bedside", brightness: 90, color_temp_kelvin: 2400, min_color_temp_kelvin: 2000, max_color_temp_kelvin: 6500, supported_color_modes: ["color_temp"] }),
+      "light.hzc_dimmer_switch_zb3_0_level_on_off": mk("light.hzc_dimmer_switch_zb3_0_level_on_off", "off", { friendly_name: "Sam's Bedside", brightness: 0, supported_color_modes: ["brightness"] }),
+      "light.bedroom_dimmer_level_on_off": mk("light.bedroom_dimmer_level_on_off", "off", { friendly_name: "Bedroom Ceiling", brightness: 0, supported_color_modes: ["brightness"] }),
+      "light.kitchen_dimmer_level_on_off": mk("light.kitchen_dimmer_level_on_off", "on", { friendly_name: "Kitchen Ceiling", brightness: 190, supported_color_modes: ["brightness"] }),
+      "light.kitchen_lamp_on_off": mk("light.kitchen_lamp_on_off", "off", { friendly_name: "Kitchen Lamp", brightness: 0, supported_color_modes: ["brightness"] }),
+      "light.cupboard_lights": mk("light.cupboard_lights", "on", { friendly_name: "Under Cabinet", brightness: 200, supported_color_modes: ["brightness"] }),
+      "light.hall_hall_bulb": mk("light.hall_hall_bulb", "off", { friendly_name: "Hallway", brightness: 0, supported_color_modes: ["brightness"] }),
+      "light.stairs_2": mk("light.stairs_2", "on", { friendly_name: "Stairs Strip", brightness: 140, rgb_color: [255, 192, 120], supported_color_modes: ["rgb"] }),
+      "light.wled_handrail": mk("light.wled_handrail", "off", { friendly_name: "Handrail LED", brightness: 0, rgb_color: [143, 184, 214], supported_color_modes: ["rgb"] }),
+      "light.wall_tablet_wall_tablet_rgb": mk("light.wall_tablet_wall_tablet_rgb", "off", { friendly_name: "Wall Ambient", brightness: 0, supported_color_modes: ["rgb"] }),
+      "light.maya_s_dimmer_switch": mk("light.maya_s_dimmer_switch", "off", { friendly_name: "Maya's Ceiling", brightness: 0, supported_color_modes: ["brightness"] }),
+      "light.mayas_rgb_light": mk("light.mayas_rgb_light", "off", { friendly_name: "Maya's Lamp", brightness: 0, rgb_color: [159, 199, 184], supported_color_modes: ["rgb"] }),
+      "light.shed_ceiling_led": mk("light.shed_ceiling_led", "off", { friendly_name: "Shed LED", brightness: 0, supported_color_modes: ["brightness"] }),
+      "light.all_house_lights": mk("light.all_house_lights", "on", { friendly_name: "All House Lights" }),
+
+      // Blinds
+      "cover.living_room_blinds": mk("cover.living_room_blinds", "open", { friendly_name: "Living Room Blinds", current_position: 72 }),
+      "cover.living_room_blind_left_cover": mk("cover.living_room_blind_left_cover", "open", { friendly_name: "Left Blind", current_position: 72 }),
+      "cover.living_room_blind_right_cover": mk("cover.living_room_blind_right_cover", "open", { friendly_name: "Right Blind", current_position: 72 }),
+
+      // Climates
+      "climate.roommind_living_room": mk("climate.roommind_living_room", "heat", { friendly_name: "Living Room", current_temperature: 20.4, temperature: 21.5, hvac_action: "heating", hvac_modes: ["heat", "off"], min_temp: 10, max_temp: 26 }),
+      "climate.roommind_bedroom": mk("climate.roommind_bedroom", "heat", { friendly_name: "Bedroom", current_temperature: 19.2, temperature: 19.0, hvac_action: "idle", hvac_modes: ["heat", "off"], min_temp: 10, max_temp: 26 }),
+      "climate.roommind_kitchen": mk("climate.roommind_kitchen", "heat", { friendly_name: "Kitchen", current_temperature: 20.1, temperature: 20.0, hvac_action: "idle", hvac_modes: ["heat", "off"], min_temp: 10, max_temp: 26 }),
+      "climate.roommind_hall": mk("climate.roommind_hall", "heat", { friendly_name: "Hall", current_temperature: 18.8, temperature: 19.0, hvac_action: "idle", hvac_modes: ["heat", "off"], min_temp: 10, max_temp: 26 }),
+      "climate.roommind_maya_s_room": mk("climate.roommind_maya_s_room", "heat", { friendly_name: "Maya's Room", current_temperature: 19.6, temperature: 19.5, hvac_action: "idle", hvac_modes: ["heat", "off"], min_temp: 10, max_temp: 26 }),
+      "climate.roommind_bathroom": mk("climate.roommind_bathroom", "heat", { friendly_name: "Bathroom", current_temperature: 21.0, temperature: 22.0, hvac_action: "heating", hvac_modes: ["heat", "off"], min_temp: 10, max_temp: 26 }),
+
+      // Lock, Camera, TV, Switches
+      "lock.front_entrance": mk("lock.front_entrance", "locked", { friendly_name: "Front Door" }),
+      "camera.front_door_2": mk("camera.front_door_2", "idle", { friendly_name: "Front Door Camera" }),
+      "remote.shield": mk("remote.shield", "on", { friendly_name: "Living Room TV", current_activity: "Netflix" }),
+      "input_boolean.cleaner_mode": mk("input_boolean.cleaner_mode", "off", { friendly_name: "Cleaner Mode" }),
+      "switch.roommind_vacation": mk("switch.roommind_vacation", "off", { friendly_name: "Vacation Mode" }),
+      "switch.dehumidifier_switch": mk("switch.dehumidifier_switch", "off", { friendly_name: "Shed Dehumidifier" }),
+
+      // Media Players
+      "media_player.living_room_pair_2": mk("media_player.living_room_pair_2", "playing", { friendly_name: "Living Room", media_title: "Midnight City", media_artist: "M83", media_album_name: "Hurry Up, We're Dreaming", volume_level: 0.42 }),
+      "media_player.bedroom_3": mk("media_player.bedroom_3", "idle", { friendly_name: "Bedroom", volume_level: 0.30 }),
+      "media_player.kitchen_display": mk("media_player.kitchen_display", "idle", { friendly_name: "Kitchen", volume_level: 0.35 }),
+      "media_player.amzn_echo_show_5": mk("media_player.amzn_echo_show_5", "idle", { friendly_name: "Hall Show 5", volume_level: 0.45 }),
+      "media_player.amzn_echo_show_8": mk("media_player.amzn_echo_show_8", "idle", { friendly_name: "Bedroom Show 8", volume_level: 0.25 }),
+      "media_player.sofa_echo_show_8": mk("media_player.sofa_echo_show_8", "idle", { friendly_name: "Sofa Show 8", volume_level: 0.30 }),
+      "media_player.whole_house": mk("media_player.whole_house", "idle", { friendly_name: "Whole House", volume_level: 0.38 }),
+
+      // Scenes & Scripts
+      "scene.living_room_chilled": mk("scene.living_room_chilled", "scening", { friendly_name: "Chilled" }),
+      "scene.living_room_bright": mk("scene.living_room_bright", "scening", { friendly_name: "Bright" }),
+      "scene.living_room_off": mk("scene.living_room_off", "scening", { friendly_name: "Living Off" }),
+      "scene.warm_dim_gradient": mk("scene.warm_dim_gradient", "scening", { friendly_name: "Warm Dim" }),
+      "scene.bookcase_red_shift": mk("scene.bookcase_red_shift", "scening", { friendly_name: "Red Shift" }),
+      "scene.ukraine": mk("scene.ukraine", "scening", { friendly_name: "Blue & Gold" }),
+      "scene.bedroom_night": mk("scene.bedroom_night", "scening", { friendly_name: "Night" }),
+      "scene.bedroom_dim": mk("scene.bedroom_dim", "scening", { friendly_name: "Dim" }),
+      "scene.bedroom_bright": mk("scene.bedroom_bright", "scening", { friendly_name: "Bright" }),
+      "scene.bedroom_off": mk("scene.bedroom_off", "scening", { friendly_name: "Bedroom Off" }),
+      "script.front_door_buzzer": mk("script.front_door_buzzer", "off", { friendly_name: "Door Buzzer" }),
+      "script.front_door_open": mk("script.front_door_open", "off", { friendly_name: "Open Door" }),
+    };
+
+    const syncAllLights = () => {
+      const anyOn = LIGHT_IDS.some((id) => states[id]?.state === "on");
+      states["light.all_house_lights"] = { ...states["light.all_house_lights"], state: anyOn ? "on" : "off" };
+    };
+
+    const updateEntity = (id, patchState, patchAttrs) => {
+      const cur = states[id];
+      if (!cur) return;
+      states[id] = {
+        ...cur,
+        state: patchState !== undefined ? String(patchState) : cur.state,
+        attributes: patchAttrs ? { ...cur.attributes, ...patchAttrs } : cur.attributes,
+        last_updated: new Date().toISOString(),
+      };
+    };
+
+    const TRACKS = [
+      { media_title: "Midnight City", media_artist: "M83" },
+      { media_title: "Holocene", media_artist: "Bon Iver" },
+      { media_title: "Coastline", media_artist: "Hollow Coves" },
+      { media_title: "Sunset Lover", media_artist: "Petit Biscuit" },
+    ];
+    let trackIdx = 0;
+
+    const pushHass = () => {
+      card.hass = {
+        states: { ...states },
+        callService,
+        callWS: async (msg) => {
+          if (msg?.type === "call_service" && msg?.domain === "weather") {
+            return { response: { "weather.home_2": { forecast: states["weather.home_2"].attributes.forecast } } };
+          }
+          return {};
+        },
+      };
+    };
+
+    const callService = async (domain, service, data = {}) => {
+      const ids = Array.isArray(data.entity_id) ? data.entity_id : data.entity_id ? [data.entity_id] : [];
+
+      if (domain === "light") {
+        const targets = ids.includes("light.all_house_lights") ? LIGHT_IDS : ids;
+        for (const id of targets) {
+          const cur = states[id];
+          if (!cur) continue;
+          if (service === "turn_off") {
+            updateEntity(id, "off", { brightness: 0 });
+          } else if (service === "toggle") {
+            const nextOn = cur.state !== "on";
+            updateEntity(id, nextOn ? "on" : "off", { brightness: nextOn ? (cur.attributes.brightness || 180) : 0 });
+          } else if (service === "turn_on") {
+            const attrs = {};
+            if (data.brightness_pct != null) attrs.brightness = Math.round((data.brightness_pct / 100) * 255);
+            else if (data.brightness != null) attrs.brightness = data.brightness;
+            else if (!cur.attributes.brightness) attrs.brightness = 190;
+            if (data.color_temp_kelvin != null) attrs.color_temp_kelvin = data.color_temp_kelvin;
+            if (data.rgb_color != null) attrs.rgb_color = data.rgb_color;
+            updateEntity(id, "on", attrs);
+          }
+        }
+        syncAllLights();
+      } else if (domain === "cover") {
+        const applyPos = (id, pos) => updateEntity(id, pos > 0 ? "open" : "closed", { current_position: pos });
+        for (const id of ids) {
+          const pos = service === "open_cover" ? 100 : service === "close_cover" ? 0 : (data.position ?? 50);
+          applyPos(id, pos);
+          if (id === "cover.living_room_blinds") {
+            applyPos("cover.living_room_blind_left_cover", pos);
+            applyPos("cover.living_room_blind_right_cover", pos);
+          }
+        }
+      } else if (domain === "climate") {
+        for (const id of ids) {
+          const cur = states[id];
+          if (!cur) continue;
+          if (service === "set_temperature" && data.temperature != null) {
+            const hvacAction = cur.state !== "off" && data.temperature > cur.attributes.current_temperature ? "heating" : "idle";
+            updateEntity(id, cur.state === "off" ? "heat" : cur.state, { temperature: data.temperature, hvac_action: hvacAction });
+          } else if (service === "set_hvac_mode" && data.hvac_mode) {
+            const hvacAction = data.hvac_mode === "heat" && cur.attributes.temperature > cur.attributes.current_temperature ? "heating" : "idle";
+            updateEntity(id, data.hvac_mode, { hvac_action: hvacAction });
+          }
+        }
+      } else if (domain === "scene" && service === "turn_on") {
+        const sc = ids[0] || "";
+        if (sc.includes("living_room_off")) {
+          updateEntity("light.sofa_light", "off", { brightness: 0 });
+          updateEntity("light.living_room_dimmer_533a89fe_level_on_off", "off", { brightness: 0 });
+          updateEntity("light.bookcase_both", "off", { brightness: 0 });
+        } else if (sc.includes("living_room_bright")) {
+          updateEntity("light.sofa_light", "on", { brightness: 255, color_temp_kelvin: 4000 });
+          updateEntity("light.living_room_dimmer_533a89fe_level_on_off", "on", { brightness: 230 });
+          updateEntity("light.bookcase_both", "on", { brightness: 255 });
+        } else if (sc.includes("living_room_chilled") || sc.includes("warm_dim")) {
+          updateEntity("light.sofa_light", "on", { brightness: 120, color_temp_kelvin: 2400 });
+          updateEntity("light.living_room_dimmer_533a89fe_level_on_off", "on", { brightness: 65 });
+        } else if (sc.includes("bedroom_off")) {
+          updateEntity("light.alex_s_bedside_bulb", "off", { brightness: 0 });
+          updateEntity("light.hzc_dimmer_switch_zb3_0_level_on_off", "off", { brightness: 0 });
+          updateEntity("light.bedroom_dimmer_level_on_off", "off", { brightness: 0 });
+        } else if (sc.includes("bedroom_night")) {
+          updateEntity("light.alex_s_bedside_bulb", "on", { brightness: 45, color_temp_kelvin: 2200 });
+          updateEntity("light.bedroom_dimmer_level_on_off", "off", { brightness: 0 });
+        } else if (sc.includes("bedroom_bright")) {
+          updateEntity("light.alex_s_bedside_bulb", "on", { brightness: 240, color_temp_kelvin: 4000 });
+          updateEntity("light.bedroom_dimmer_level_on_off", "on", { brightness: 220 });
+        }
+        syncAllLights();
+        showToast(`Scene: ${states[sc]?.attributes?.friendly_name || sc}`);
+      } else if (domain === "switch" || domain === "input_boolean" || domain === "remote") {
+        for (const id of ids) {
+          const cur = states[id];
+          if (!cur) continue;
+          const next = service === "turn_on" ? "on" : service === "turn_off" ? "off" : (cur.state === "on" ? "off" : "on");
+          updateEntity(id, next);
+        }
+      } else if (domain === "lock") {
+        for (const id of ids) {
+          updateEntity(id, service === "unlock" ? "unlocked" : "locked");
+        }
+        showToast(service === "unlock" ? "Front Door Unlocked (Demo)" : "Front Door Locked");
+      } else if (domain === "media_player") {
+        for (const id of ids) {
+          const cur = states[id];
+          if (!cur) continue;
+          if (service === "media_play_pause") updateEntity(id, cur.state === "playing" ? "paused" : "playing");
+          else if (service === "media_play") updateEntity(id, "playing");
+          else if (service === "media_pause") updateEntity(id, "paused");
+          else if (service === "volume_set" && data.volume_level != null) updateEntity(id, cur.state, { volume_level: data.volume_level });
+          else if (service === "media_next_track" || service === "media_previous_track") {
+            trackIdx = (trackIdx + (service === "media_next_track" ? 1 : TRACKS.length - 1)) % TRACKS.length;
+            updateEntity(id, "playing", TRACKS[trackIdx]);
+          }
+        }
+      } else if (domain === "script") {
+        showToast(`Triggered ${states[ids[0]]?.attributes?.friendly_name || "action"} (Demo)`);
+      }
+
+      pushHass();
+    };
+
+    card.addEventListener("hass-more-info", (e) => {
+      showToast(`Demo mode — ${e.detail?.entityId || "entity"}`);
+    });
+
+    card.setConfig({});
+    pushHass();
+  </script>
+</body>
+</html>
