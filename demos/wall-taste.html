@@ -84,6 +84,7 @@
 
     const states = {
       "sensor.hall_wall_tablet_face": mk("sensor.hall_wall_tablet_face", "Alex"),
+      "input_boolean.dashboard_snow": mk("input_boolean.dashboard_snow", "off", { friendly_name: "Dashboard Snow" }),
       "weather.home_2": mk("weather.home_2", "partlycloudy", { temperature: 12.4, apparent_temperature: 11.1, humidity: 68, wind_speed: 14, wind_speed_unit: "km/h", wind_bearing: 245, pressure: 1018, cloud_coverage: 58, visibility: 10, uv_index: 2 }),
       "sensor.home_max_temperature_24h": mk("sensor.home_max_temperature_24h", "14.2"),
       "sensor.home_min_temperature_24h": mk("sensor.home_min_temperature_24h", "8.1"),
@@ -184,6 +185,10 @@
       if (domain === "light" && id) {
         if (service === "turn_off") patch(id, "off", { brightness: 0 });
         if (service === "turn_on") patch(id, "on", { brightness: data.brightness_pct != null ? Math.round(data.brightness_pct * 2.55) : (states[id]?.attributes?.brightness || 180), ...(data.color_temp_kelvin ? { color_temp_kelvin: data.color_temp_kelvin } : {}) });
+      } else if (domain === "input_boolean" && id) {
+        if (service === "toggle") patch(id, states[id]?.state === "on" ? "off" : "on");
+        if (service === "turn_on") patch(id, "on");
+        if (service === "turn_off") patch(id, "off");
       } else if (domain === "climate" && id) {
         if (service === "set_temperature") {
           const cur = states[id]?.attributes?.current_temperature || 20;

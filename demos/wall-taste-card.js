@@ -50,6 +50,7 @@ const ICONS = {
   close: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
   info: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
   search: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+  snowflake: "M22 11h-4.17l3.24-3.24-1.41-1.42L15 11h-2V9l4.66-4.66-1.42-1.41L13 6.17V2h-2v4.17L7.76 2.93 6.34 4.34 11 9v2H9L4.34 6.34 2.93 7.76 6.17 11H2v2h4.17l-3.24 3.24 1.41 1.42L9 13h2v2l-4.66 4.66 1.42 1.41L11 17.83V22h2v-4.17l3.24 3.24 1.42-1.41L13 15v-2h2l4.66 4.66 1.41-1.42L17.83 13H22v-2z",
   play: "M8 5v14l11-7z",
   pause: "M6 19h4V5H6v14zm8-14v14h4V5h-4z",
   prev: "M6 6h2v12H6zm3.5 6l8.5 6V6z",
@@ -665,6 +666,68 @@ const DayForecastSheet = ({ day, onClose }) => {
       )
     )
   );
+};
+
+const SnowOverlay = ({ active }) => {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    if (!active) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    let rafId = 0;
+
+    const resize = () => {
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const w = () => canvas.offsetWidth || 1280;
+    const ht = () => canvas.offsetHeight || 800;
+    const flakes = Array.from({ length: 42 }, () => ({
+      x: Math.random() * w(),
+      y: Math.random() * ht(),
+      r: 1.2 + Math.random() * 2.6,
+      vy: 0.9 + Math.random() * 1.8,
+      vx: (Math.random() - 0.5) * 0.7,
+      phase: Math.random() * Math.PI * 2,
+      op: 0.35 + Math.random() * 0.55,
+    }));
+
+    let lastTs = 0;
+    const tick = (ts) => {
+      rafId = requestAnimationFrame(tick);
+      if (document.hidden || ts - lastTs < 42) return;
+      lastTs = ts;
+      const width = w();
+      const height = ht();
+      ctx.clearRect(0, 0, width, height);
+      for (const f of flakes) {
+        f.phase += 0.03;
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(f.phase) * 0.65;
+        if (f.y > height + 6) { f.y = -6; f.x = Math.random() * width; }
+        if (f.x < -6) f.x = width + 6;
+        if (f.x > width + 6) f.x = -6;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(224, 242, 254, ${f.op})`;
+        ctx.fill();
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", resize);
+    };
+  }, [active]);
+
+  if (!active) return null;
+  return h("canvas", { ref: canvasRef, className: "snow-canvas", "aria-hidden": "true" });
 };
 
 const getWxKind = (raw) => {
@@ -2059,6 +2122,8 @@ const WallTasteApp = ({ hass, onMoreInfo, onToggleMenu }) => {
 
   const blindsSt = hass?.states?.["cover.living_room_blinds"];
   const blindsPos = blindsSt?.attributes?.current_position != null ? Number(blindsSt.attributes.current_position) : (blindsSt?.state === "open" ? 100 : 0);
+  const snowOn = hass?.states?.["input_boolean.dashboard_snow"]?.state === "on";
+  const toggleSnow = () => { haptic(10); hass.callService("input_boolean", "toggle", { entity_id: "input_boolean.dashboard_snow" }); };
 
   const dockTabs = [
     { id: "home", label: "Home", icon: "home" },
@@ -2069,7 +2134,8 @@ const WallTasteApp = ({ hass, onMoreInfo, onToggleMenu }) => {
   ];
   const dockIdx = Math.max(0, dockTabs.findIndex((t) => t.id === tab));
 
-  return h("div", { className: `wt-root ${theme === "light" ? "theme-light" : ""}` },
+  return h("div", { className: `wt-root ${theme === "light" ? "theme-light" : ""} ${snowOn ? "snow-on" : ""}` },
+    h(SnowOverlay, { active: snowOn }),
 
     h("main", { className: "wt-main" },
 
@@ -2090,6 +2156,9 @@ const WallTasteApp = ({ hass, onMoreInfo, onToggleMenu }) => {
               ),
               h("div", { className: "ov-head-right" },
                 h("div", { className: "ov-clock mono" }, hh, h("span", { className: "colon" }, ":"), mm),
+                h("button", { type: "button", className: `theme-pill ${snowOn ? "is-snow" : ""}`, onClick: toggleSnow, "aria-label": "Toggle dashboard snow", title: "Dashboard snow" },
+                  h(SvgIcon, { d: ICONS.snowflake, size: 14, color: snowOn ? "#7DD3FC" : "currentColor" })
+                ),
                 h("button", { type: "button", className: "theme-pill", onClick: toggleTheme, "aria-label": "Toggle theme" },
                   h(SvgIcon, { d: theme === "dark" ? ICONS.sun : ICONS.moon, size: 14 })
                 )
@@ -2431,6 +2500,16 @@ const STYLES = `
   background: var(--p-surface-2); border: 1px solid var(--p-line); color: var(--p-ink);
   display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
 }
+.theme-pill.is-snow {
+  border-color: rgba(125, 211, 252, 0.55);
+  background: rgba(125, 211, 252, 0.16);
+  color: #7DD3FC;
+  box-shadow: 0 0 12px rgba(125, 211, 252, 0.25);
+}
+.snow-canvas {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 45;
+}
 .ov-wx-strip { display: flex; flex-wrap: wrap; gap: 6px; }
 .ov-wx-pill {
   font-size: 12px; padding: 4px 10px; border-radius: 999px;
@@ -2618,9 +2697,9 @@ const STYLES = `
 .wx-empty { font-size: 13px; color: var(--p-muted); padding: 16px 0; }
 
 /* MUSIC PANEL */
-.np-card { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.np-card { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; max-width: 100%; }
 .np-card-home { padding: 16px; gap: 12px; }
-.np-top { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.np-top { display: flex; align-items: center; gap: 12px; flex-shrink: 0; min-width: 0; width: 100%; max-width: 100%; }
 .np-art { width: 58px; height: 58px; border-radius: var(--r-md); object-fit: cover; flex-shrink: 0; border: 1px solid var(--p-line); }
 .np-art-home { width: 74px; height: 74px; border-radius: 14px; }
 .np-art-lg { width: 80px; height: 80px; }
@@ -2729,19 +2808,19 @@ const STYLES = `
 }
 .pl-mini-art { width: 24px; height: 24px; border-radius: 5px; object-fit: cover; flex-shrink: 0; }
 
-.music-full-grid { display: grid; grid-template-columns: 1.05fr 1.35fr; gap: 16px; height: calc(100dvh - 122px); max-height: calc(100dvh - 122px); }
-@media (max-width: 900px) { .music-full-grid { grid-template-columns: 1fr; height: auto; max-height: none; } }
-.music-left-col, .music-right-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.np-card-full { padding: 20px 22px; flex: 1; min-height: 0; justify-content: space-between; gap: 14px; }
-.np-top-full { flex-direction: column; align-items: center; text-align: center; gap: 14px; flex: 1; justify-content: center; min-height: 0; }
+.music-full-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; width: 100%; max-width: 100%; height: calc(100dvh - 122px); max-height: calc(100dvh - 122px); }
+@media (max-width: 900px) { .music-full-grid { grid-template-columns: minmax(0, 1fr); height: auto; max-height: none; } }
+.music-left-col, .music-right-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; max-width: 100%; }
+.np-card-full { padding: 20px 22px; flex: 1; min-height: 0; min-width: 0; max-width: 100%; overflow: hidden; justify-content: space-between; gap: 14px; }
+.np-top-full { flex-direction: column; align-items: center; text-align: center; gap: 14px; flex: 1; justify-content: center; min-height: 0; min-width: 0; width: 100%; max-width: 100%; }
 .np-art-hero {
-  width: min(260px, 34dvh); height: min(260px, 34dvh); border-radius: 22px;
+  width: min(260px, 34dvh); height: min(260px, 34dvh); max-width: 100%; aspect-ratio: 1 / 1; object-fit: cover; flex-shrink: 0; border-radius: 22px;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
-.np-info-full { align-items: center; width: 100%; }
-.np-info-full .np-badge { justify-content: center; }
-.np-track-xl { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; max-width: 100%; }
-.np-artist-xl { font-size: 15px; max-width: 100%; }
+.np-info-full { align-items: center; width: 100%; min-width: 0; max-width: 100%; }
+.np-info-full .np-badge { justify-content: center; max-width: 100%; }
+.np-track-xl { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; width: 100%; max-width: 100%; }
+.np-artist-xl { font-size: 15px; width: 100%; max-width: 100%; }
 .mus-search-bar {
   position: relative; display: flex; align-items: center; gap: 10px;
   height: 50px; padding: 0 7px 0 16px; border-radius: 999px; flex-shrink: 0;
@@ -2923,7 +3002,7 @@ const STYLES = `
 
 /* SLIDER & SHARED */
 .stack { display: flex; flex-direction: column; gap: 10px; }
-.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .sec-label { font-size: 13px; font-weight: 500; color: var(--p-muted); }
 .sec-row { display: flex; align-items: center; justify-content: space-between; }

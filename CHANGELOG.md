@@ -4,7 +4,18 @@ All notable changes across the **HA Dash Suite** (`Wall Taste`, `Phone Taste`, a
 
 ---
 
+## Kids Gym Bento
+
+### v1.0 (`?v=1`)
+- **Added:** Pastel pink & lavender Liquid Glass Bento dashboard for Echo Show 8 with abstract gymnastics SVG background (ribbons, hoops, silhouettes, twinkling stars).
+- **Added:** Left-column lighting controls (Ceiling, RGB Lamp swatches, Cupboard WLED effects, quick mood presets) and right-column Music Assistant studio with typo-tolerant fuzzy search and full library browser.
+
+---
+
 ## Wall Taste
+
+### v1.21 (`?v=21`)
+- **Added:** Full-screen seasonal snowfall canvas overlay wired to `input_boolean.dashboard_snow` (zero CPU when off) plus a snowflake toggle pill in the header.
 
 ### v1.20 (`?v=20`)
 - **Added:** Instant as-you-type fuzzy search across your Music Assistant library (typo-tolerant Levenshtein edit distance, word-prefix, and subsequence matching).

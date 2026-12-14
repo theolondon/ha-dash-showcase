@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kids Gym Bento — Interactive Echo Show 8 Demo</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #fdf2f8; }
+    maya-gym-card { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+  <maya-gym-card id="card"></maya-gym-card>
+
+  <script type="module">
+    import "./maya-gym-card.js";
+
+    const mk = (entity_id, state, attributes = {}) => ({
+      entity_id,
+      state: String(state),
+      attributes,
+      last_changed: new Date().toISOString(),
+      last_updated: new Date().toISOString(),
+    });
+
+    const PLAYLISTS = [
+      { uri: "playlist://gym-warmup", name: "Gymnastics Warm-Up", media_type: "playlist", image: null },
+      { uri: "playlist://pop-hits", name: "Pop Hits & Dance", media_type: "playlist", image: null },
+      { uri: "playlist://bedtime", name: "Dreamy Bedtime", media_type: "playlist", image: null },
+      { uri: "playlist://disney", name: "Sing-Along Favourites", media_type: "playlist", image: null },
+    ];
+    const RADIOS = [
+      { uri: "radio://fun-kids", name: "Fun Kids Pop", media_type: "radio", image: null },
+      { uri: "radio://bbc-1", name: "BBC Radio 1", media_type: "radio", image: null },
+      { uri: "radio://capital", name: "Capital FM", media_type: "radio", image: null },
+      { uri: "radio://heart", name: "Heart Dance", media_type: "radio", image: null },
+    ];
+    const ALBUMS = [
+      { uri: "album://lover", name: "Lover", media_type: "album", artists: [{ name: "Taylor Swift" }], image: null },
+      { uri: "album://future", name: "Future Nostalgia", media_type: "album", artists: [{ name: "Dua Lipa" }], image: null },
+      { uri: "album://sour", name: "SOUR", media_type: "album", artists: [{ name: "Olivia Rodrigo" }], image: null },
+      { uri: "album://short", name: "Short n' Sweet", media_type: "album", artists: [{ name: "Sabrina Carpenter" }], image: null },
+    ];
+    const ARTISTS = [
+      { uri: "artist://ts", name: "Taylor Swift", media_type: "artist", image: null },
+      { uri: "artist://dl", name: "Dua Lipa", media_type: "artist", image: null },
+      { uri: "artist://or", name: "Olivia Rodrigo", media_type: "artist", image: null },
+      { uri: "artist://sc", name: "Sabrina Carpenter", media_type: "artist", image: null },
+    ];
+    const TRACKS = [
+      { uri: "track://cruel", name: "Cruel Summer", media_type: "track", artists: [{ name: "Taylor Swift" }], album: { name: "Lover" }, image: null },
+      { uri: "track://levitating", name: "Levitating", media_type: "track", artists: [{ name: "Dua Lipa" }], album: { name: "Future Nostalgia" }, image: null },
+      { uri: "track://espresso", name: "Espresso", media_type: "track", artists: [{ name: "Sabrina Carpenter" }], album: { name: "Short n' Sweet" }, image: null },
+      { uri: "track://vampire", name: "Good 4 U", media_type: "track", artists: [{ name: "Olivia Rodrigo" }], album: { name: "SOUR" }, image: null },
+    ];
+
+    let trackIdx = 0;
+    const states = {
+      "light.maya_s_dimmer_switch": mk("light.maya_s_dimmer_switch", "on", { friendly_name: "Maya's Dimmer Switch", brightness: 165 }),
+      "light.mayas_rgb_light": mk("light.mayas_rgb_light", "on", { friendly_name: "Maya's RGB Light", brightness: 225, rgb_color: [255, 105, 185] }),
+      "light.cupboard_lights": mk("light.cupboard_lights", "on", { friendly_name: "Cupboard Lights", brightness: 230, rgb_color: [192, 132, 252], effect: "Fairytwinkle" }),
+      "input_boolean.dashboard_snow": mk("input_boolean.dashboard_snow", "off", { friendly_name: "Dashboard Snow" }),
+      "media_player.amzn_echo_show_8": mk("media_player.amzn_echo_show_8", "playing", {
+        friendly_name: "Echo Show 8",
+        media_title: TRACKS[0].name,
+        media_artist: TRACKS[0].artists[0].name,
+        volume_level: 0.36,
+        shuffle: false,
+        repeat: "off",
+      }),
+    };
+
+    const patch = (id, st, attrs) => {
+      if (!states[id]) return;
+      states[id] = {
+        ...states[id],
+        state: st !== undefined ? String(st) : states[id].state,
+        attributes: attrs ? { ...states[id].attributes, ...attrs } : states[id].attributes,
+      };
+    };
+
+    const callWS = async (msg) => {
+      if (msg.domain === "music_assistant" && msg.service === "get_library") {
+        const mt = msg.service_data?.media_type;
+        if (mt === "radio") return { response: { items: RADIOS } };
+        if (mt === "album") return { response: { items: ALBUMS } };
+        if (mt === "artist") return { response: { items: ARTISTS } };
+        if (mt === "track") return { response: { items: TRACKS } };
+        return { response: { items: PLAYLISTS } };
+      }
+      if (msg.domain === "music_assistant" && msg.service === "search") {
+        const q = (msg.service_data?.name || "").toLowerCase();
+        const f = (arr) => arr.filter((x) => `${x.name} ${(x.artists || []).map((a) => a.name).join(" ")}`.toLowerCase().includes(q));
+        return { response: { tracks: f(TRACKS), artists: f(ARTISTS), albums: f(ALBUMS), playlists: f(PLAYLISTS), radio: f(RADIOS) } };
+      }
+      return {};
+    };
+
+    const callService = async (domain, service, data = {}) => {
+      const id = data.entity_id;
+      if (domain === "light" && id) {
+        if (service === "turn_off") patch(id, "off", { brightness: 0 });
+        if (service === "turn_on") {
+          patch(id, "on", {
+            brightness: data.brightness_pct != null ? Math.round(data.brightness_pct * 2.55) : (states[id]?.attributes?.brightness || 200),
+            ...(data.rgb_color ? { rgb_color: data.rgb_color } : {}),
+            ...(data.effect ? { effect: data.effect } : {}),
+          });
+        }
+      } else if (domain === "input_boolean" && id) {
+        if (service === "toggle") patch(id, states[id]?.state === "on" ? "off" : "on");
+      } else if (domain === "media_player" && id) {
+        if (service === "media_play_pause") patch(id, states[id]?.state === "playing" ? "paused" : "playing");
+        if (service === "volume_set") patch(id, undefined, { volume_level: data.volume_level });
+        if (service === "shuffle_set") patch(id, undefined, { shuffle: data.shuffle });
+        if (service === "repeat_set") patch(id, undefined, { repeat: data.repeat });
+        if (service === "media_next_track" || service === "media_previous_track") {
+          trackIdx = (trackIdx + (service === "media_next_track" ? 1 : TRACKS.length - 1)) % TRACKS.length;
+          patch(id, "playing", { media_title: TRACKS[trackIdx].name, media_artist: TRACKS[trackIdx].artists[0].name });
+        }
+      } else if (domain === "music_assistant" && service === "play_media" && id) {
+        const all = [...TRACKS, ...ALBUMS, ...ARTISTS, ...PLAYLISTS, ...RADIOS];
+        const found = all.find((x) => x.uri === data.media_id);
+        patch(id, "playing", {
+          media_title: found?.name || "Now Playing",
+          media_artist: found?.artists?.[0]?.name || "Music Assistant",
+        });
+      }
+      render();
+    };
+
+    const card = document.getElementById("card");
+    card.setConfig({});
+    const render = () => {
+      card.hass = {
+        states: { ...states },
+        callService,
+        callWS,
+        hassUrl: (p) => p,
+      };
+    };
+    render();
+  </script>
+</body>
+</html>

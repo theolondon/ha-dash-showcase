@@ -6,7 +6,8 @@ Zero-build, standalone Home Assistant custom dashboards for wall tablets and pho
 
 | Dashboard | Version | Custom Element | Target Device | Deployment |
 | :--- | :--- | :--- | :--- | :--- |
-| **Wall Taste** | `v1.15` | `custom:wall-taste-card` | Wall Tablet (16:10 / 1280×800) | Kiosk Satellite Custom Page + Lovelace |
+| **Wall Taste** | `v1.21` | `custom:wall-taste-card` | Wall Tablet (16:10 / 1280×800) | Kiosk Satellite Custom Page + Lovelace |
+| **Kids Gym Bento** | `v1.0` | `custom:maya-gym-card` | Echo Show 8 (1280×800) | Kiosk Satellite Custom Page + Lovelace |
 | **Phone Taste** | `v2.5` | `custom:phone-taste-card` | Mobile Portrait (390×844) | Lovelace Panel View |
 | **Phone Bauhaus** | `v1.2` | `custom:phone-bauhaus-card` | Mobile Portrait (390×844) | Lovelace Panel View |
 
@@ -16,6 +17,7 @@ Once GitHub Pages is enabled on this repository, open `index.html` for the full 
 
 - **Showcase & Changelog:** `./index.html`
 - **Wall Taste (Tablet):** `./demos/wall-taste.html`
+- **Kids Gym Bento (Echo Show 8):** `./demos/maya-gym.html`
 - **Phone Taste (Mobile Liquid Glass):** `./demos/phone-taste.html`
 - **Phone Bauhaus (Mobile Bauhaus Bento):** `./demos/phone-bauhaus.html`
 

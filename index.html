@@ -405,7 +405,7 @@
     /* Dashboard Cards Grid */
     .suite-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
       margin-bottom: 24px;
     }
@@ -440,6 +440,7 @@
     .badge-wall { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(52, 211, 153, 0.28); }
     .badge-phone { background: var(--blue-soft); color: var(--blue); border: 1px solid rgba(96, 165, 250, 0.28); }
     .badge-bauhaus { background: var(--bauhaus-soft); color: #ff8c80; border: 1px solid rgba(217, 56, 41, 0.35); }
+    .badge-gym { background: rgba(244, 114, 182, 0.16); color: #f9a8d4; border: 1px solid rgba(244, 114, 182, 0.35); }
     .suite-card p {
       margin: 0;
       font-size: 14px;
@@ -696,7 +697,7 @@
         <a href="#changelog">Changelog</a>
         <a href="#deploy">Deploy</a>
       </nav>
-      <span class="nav-pill">Wall Taste v1.20</span>
+      <span class="nav-pill">Wall Taste v1.21</span>
     </div>
   </header>
 
@@ -715,7 +716,8 @@
       </p>
 
       <div class="hero-meta">
-        <span class="ver-chip"><strong>Wall Taste</strong> <code>v1.20</code> · Tablet 16:10</span>
+        <span class="ver-chip"><strong>Wall Taste</strong> <code>v1.21</code> · Tablet 16:10</span>
+        <span class="ver-chip"><strong>Kids Gym Bento</strong> <code>v1.0</code> · Echo Show 8</span>
         <span class="ver-chip"><strong>Phone Taste</strong> <code>v2.5</code> · Mobile Liquid Glass</span>
         <span class="ver-chip"><strong>Phone Bauhaus</strong> <code>v1.2</code> · Mobile Bento</span>
       </div>
@@ -743,7 +745,10 @@
         <div class="demo-bar">
           <div class="demo-tabs" role="tablist" aria-label="Choose dashboard demo">
             <button class="demo-tab active" role="tab" aria-selected="true" data-demo="wall">
-              Wall Taste <span class="tag">v1.20 · Tablet</span>
+              Wall Taste <span class="tag">v1.21 · Tablet</span>
+            </button>
+            <button class="demo-tab" role="tab" aria-selected="false" data-demo="gym">
+              Kids Gym Bento <span class="tag">v1.0 · Echo Show 8</span>
             </button>
             <button class="demo-tab" role="tab" aria-selected="false" data-demo="phone">
               Phone Taste <span class="tag">v2.5 · Mobile</span>
@@ -792,7 +797,7 @@
         <article class="suite-card">
           <div class="suite-card-top">
             <h3>Wall Taste</h3>
-            <span class="badge badge-wall">v1.20</span>
+            <span class="badge badge-wall">v1.21</span>
           </div>
           <p>
             Landscape 3-column wall-tablet command center (30% / 40% / 30%) combining Liquid Glass optics, face-aware greetings, and touch-first controls.
@@ -806,6 +811,26 @@
           <div class="suite-card-foot">
             <span>Lovelace + Kiosk Custom Page</span>
             <a href="./demos/wall-taste.html" target="_blank" rel="noopener">Open Demo ↗</a>
+          </div>
+        </article>
+
+        <article class="suite-card">
+          <div class="suite-card-top">
+            <h3>Kids Gym Bento</h3>
+            <span class="badge badge-gym">v1.0</span>
+          </div>
+          <p>
+            Pastel pink &amp; lavender Liquid Glass Bento dashboard designed for an Echo Show 8 bedroom display, with abstract rhythmic gymnastics SVG graphics.
+          </p>
+          <ul class="feature-list">
+            <li>Left Bento: quick mood presets (Gym Pink, Sparkle, Bright, All Off), RGB swatches &amp; WLED effects</li>
+            <li>Right Bento: full Music Assistant studio with album art, fuzzy search &amp; library tabs</li>
+            <li>Pastel Blush Day &amp; Twilight Plum Night themes plus optional snowfall overlay</li>
+            <li>Zero-idle-CPU SVG ribbon, hoop, and gymnast silhouette animations</li>
+          </ul>
+          <div class="suite-card-foot">
+            <span>Echo Show 8 · Kiosk Custom Page</span>
+            <a href="./demos/maya-gym.html" target="_blank" rel="noopener">Open Demo ↗</a>
           </div>
         </article>
 
@@ -865,9 +890,17 @@
           <tbody>
             <tr>
               <td><strong>Wall Taste</strong></td>
-              <td><code>v1.20</code></td>
+              <td><code>v1.21</code></td>
               <td><code>custom:wall-taste-card</code></td>
               <td>Wall Tablet (1280×800 / 16:10)</td>
+              <td>Kiosk Custom Page + Lovelace</td>
+              <td>React 18 via <code>esm.sh</code></td>
+            </tr>
+            <tr>
+              <td><strong>Kids Gym Bento</strong></td>
+              <td><code>v1.0</code></td>
+              <td><code>custom:maya-gym-card</code></td>
+              <td>Echo Show 8 (1280×800)</td>
               <td>Kiosk Custom Page + Lovelace</td>
               <td>React 18 via <code>esm.sh</code></td>
             </tr>
@@ -905,18 +938,50 @@
         <div class="filter-bar" role="group" aria-label="Filter changelog">
           <button class="filter-pill active" data-filter="all">All</button>
           <button class="filter-pill" data-filter="wall">Wall Taste</button>
+          <button class="filter-pill" data-filter="gym">Kids Gym Bento</button>
           <button class="filter-pill" data-filter="phone">Phone Taste</button>
           <button class="filter-pill" data-filter="bauhaus">Phone Bauhaus</button>
         </div>
       </div>
 
       <div class="changelog-list" id="changelog-list">
+        <!-- Kids Gym Bento v1.0 -->
+        <article class="release-card" data-product="gym">
+          <div class="release-meta">
+            <span class="release-ver">v1.0</span>
+            <span class="badge badge-gym">Kids Gym Bento</span>
+            <span class="release-sub">Latest · ?v=1</span>
+          </div>
+          <div class="release-body">
+            <h4>Pastel Gymnastics Bento Dashboard for Echo Show 8</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-add">Added</span><span>Two-column pastel pink &amp; lavender Liquid Glass Bento layout: room lights, RGB color swatches, WLED magic effects &amp; quick moods on the left; full Music Assistant studio with fuzzy search on the right.</span></li>
+              <li><span class="kind kind-add">Added</span><span>Animated abstract gymnastics SVG backdrop (flowing silk ribbons, rotating hoops, leap &amp; balance-beam silhouettes, twinkling stars), Pastel Day / Twilight Night toggle, and seasonal snowfall overlay.</span></li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Wall Taste v1.21 -->
+        <article class="release-card" data-product="wall">
+          <div class="release-meta">
+            <span class="release-ver">v1.21</span>
+            <span class="badge badge-wall">Wall Taste</span>
+            <span class="release-sub">Latest · ?v=21</span>
+          </div>
+          <div class="release-body">
+            <h4>Seasonal Falling Snow Overlay &amp; Toggle</h4>
+            <ul class="release-items">
+              <li><span class="kind kind-add">Added</span><span>Full-screen canvas snowfall overlay driven by <code>input_boolean.dashboard_snow</code> (zero CPU when off, pauses when hidden) with a snowflake toggle pill in the header.</span></li>
+            </ul>
+          </div>
+        </article>
+
         <!-- Wall Taste v1.20 -->
         <article class="release-card" data-product="wall">
           <div class="release-meta">
             <span class="release-ver">v1.20</span>
             <span class="badge badge-wall">Wall Taste</span>
-            <span class="release-sub">Latest · ?v=20</span>
+            <span class="release-sub">?v=20</span>
           </div>
           <div class="release-body">
             <h4>Typo-Tolerant Live Fuzzy Music Search</h4>
@@ -1206,7 +1271,7 @@
             <button class="copy-btn" data-copy="code-res" type="button">Copy</button>
           </div>
           <pre id="code-res"># Settings → Dashboards → Resources → Add Resource
-url: /local/wall-taste-card.js?v=20
+url: /local/wall-taste-card.js?v=21
 type: module
 
 # Mobile companions:
@@ -1268,6 +1333,12 @@ local/wall-taste.html
           src: './demos/wall-taste.html',
           file: 'demos/wall-taste.html',
           hint: 'Try tapping <strong>Weather</strong> (hourly + clickable 10-day cards), <strong>Rooms</strong> (zero-scroll light toggles &amp; sliders), or dragging the <strong>vertical speaker faders</strong>.'
+        },
+        gym: {
+          mode: 'tablet',
+          src: './demos/maya-gym.html',
+          file: 'demos/maya-gym.html',
+          hint: 'Try tapping <strong>Gym Pink / Sparkle</strong> moods, picking <strong>RGB swatches &amp; WLED effects</strong>, switching <strong>Pastel Day / Night</strong>, or using the <strong>Liquid Glass fuzzy music search</strong>.'
         },
         phone: {
           mode: 'phone',
